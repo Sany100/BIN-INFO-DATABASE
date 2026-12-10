@@ -99,18 +99,17 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     number = context.args[0]
-    msg = await update.message.reply_text("🔍 Analyzing BIN...")
+    # Removed the "Analyzing BIN..." message for a cleaner, direct response.
 
     data = await asyncio.to_thread(bin_lookup, number)
 
     if "error" in data:
-        await msg.edit_text(f"❌ Error: {data['error']}")
+        await update.message.reply_text(f"❌ Error: {data['error']}")
         return
 
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
     
-    # Logic requested: Non-VBV -> ✅, VBV -> ❌
     if vbv_status == "Non-VBV":
         vbv_display = f"✅ {vbv_status} ✅"
     elif vbv_status == "VBV":
@@ -122,7 +121,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     flag = country_flag(data["country_code"])
 
     message = (
-        "━━━━ 💳 BIN ANALYSIS ━━━━\n\n"
+        "━━━━ 💳 BIN ANALYSIS 🌂 ━━━\n\n"
         f"🍀 BIN: {number}\n"
         f"🍀 VBV Status: {vbv_display}\n"
         f"🏛️ Bank: {data['bank']}\n"
@@ -134,7 +133,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "💡 Tip: Non-VBV cards work better on subscription sites."
     )
 
-    await msg.edit_text(message)
+    await update.message.reply_text(message)
 
 async def main():
     app = Application.builder().token(BOT_TOKEN).build()
