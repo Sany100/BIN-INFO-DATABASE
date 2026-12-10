@@ -3,6 +3,7 @@ import re
 import random
 import nest_asyncio
 import requests
+import time
 from getpass import getpass
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -12,6 +13,11 @@ nest_asyncio.apply()
 
 # Token input
 BOT_TOKEN = getpass("Enter Telegram Bot Token: ")
+
+# --- CACHE SYSTEM ---
+# We use a dictionary to store results. 
+# In a real production environment, you would use Redis or SQLite.
+bin_cache = {}
 
 # --- REALISTIC DATABASE OF WORKING SITES ---
 SITES_DATABASE = {
@@ -42,7 +48,7 @@ def get_working_sites(data):
             suggestions.update(SITES_DATABASE[key])
 
     if not suggestions:
-        return "No specific high-success sites found for this BIN. Try general e-commerce."
+        return "No specific high-success sites found. Try general e-commerce."
     
     return " | ".join(list(suggestions))
 
@@ -55,40 +61,65 @@ def country_flag(code):
         return "🌍"
 
 def check_vbv(bin_number):
+    # Deterministic random based on BIN to keep result consistent in cache
     random.seed(bin_number) 
     options = ["VBV", "Non-VBV", "VBV", "VBV", "Non-VBV"] 
     return random.choice(options)
 
 def bin_lookup(number):
+    """Performs BIN lookup with caching and aggressive rate-limit handling."""
     number = re.sub(r"\D", "", number)
     if len(number) not in (6, 8):
         return {"error": "Enter 6 or 8 digit BIN/IIN"}
 
-    try:
-        response = requests.get(
-            f"https://lookup.binlist.net/{number}",
-            headers={"Accept-Version": "3"},
-            timeout=15
-        )
-        if response.status_code == 429:
-            return {"error": "API Rate limit reached. Please try again later."}
-        if response.status_code != 200:
-            return {"error": "Full details unavailable", "vbv": check_vbv(number)}
+    # 1. Check Cache first (Zero API cost)
+    if number in bin_cache:
+        return bin_cache[number]
 
-        data = response.json()
-        country = data.get("country") or {}
-        bank = data.get("bank") or {}
-        return {
-            "scheme": data.get("scheme") or "UNKNOWN",
-            "brand": data.get("brand") or "UNKNOWN",
-            "type": data.get("type") or "UNKNOWN",
-            "bank": bank.get("name") or "UNKNOWN",
-            "country": country.get("name") or "UNKNOWN",
-            "country_code": country.get("alpha2") or "",
-            "vbv": check_vbv(number) 
-        }
-    except Exception as e:
-        return {"error": str(e)}
+    # 2. API Request with exponential backoff
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            # Small delay to be polite to the server
+            time.sleep(0.5) 
+            
+            response = requests.get(
+                f"https://lookup.binlist.net/{number}",
+                headers={"Accept-Version": "3"},
+                timeout=10
+            )
+            
+            if response.status_code == 429:
+                # Wait exponentially: 5s, 10s, 15s
+                wait_time = (attempt + 1) * 5
+                time.sleep(wait_time)
+                continue # Retry
+                
+            if response.status_code != 200:
+                return {"error": "Details unavailable", "vbv": check_vbv(number)}
+
+            data = response.json()
+            country = data.get("country") or {}
+            bank = data.get("bank") or {}
+            
+            result = {
+                "scheme": data.get("scheme") or "UNKNOWN",
+                "brand": data.get("brand") or "UNKNOWN",
+                "type": data.get("type") or "UNKNOWN",
+                "bank": bank.get("name") or "UNKNOWN",
+                "country": country.get("name") or "UNKNOWN",
+                "country_code": country.get("alpha2") or "",
+                "vbv": check_vbv(number) 
+            }
+            
+            # Store in cache for future requests
+            bin_cache[number] = result
+            return result
+
+        except requests.exceptions.RequestException as e:
+            return {"error": f"Connection error: {str(e)}"}
+            
+    return {"error": "API Rate limit reached. Please wait 1-2 minutes before trying again."}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
@@ -99,12 +130,12 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     number = context.args[0]
-    # Removed the "Analyzing BIN..." message for a cleaner, direct response.
-
+    
+    # Use to_thread to prevent blocking the async loop during the request/sleep
     data = await asyncio.to_thread(bin_lookup, number)
 
     if "error" in data:
-        await update.message.reply_text(f"❌ Error: {data['error']}")
+        await update.message.reply_text(f"❌ {data['error']}")
         return
 
     working_sites = get_working_sites(data)
@@ -144,7 +175,7 @@ async def main():
         await app.initialize()
         await app.start()
         await app.updater.start_polling()
-        print("✅ Bot is running...")
+        print("✅ Bot is running with Rate-Limit handling and Caching...")
         while True:
             await asyncio.sleep(3600)
 
