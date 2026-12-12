@@ -12,7 +12,7 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 nest_asyncio.apply()
 
 # Token input
-BOT_TOKEN = getpass("Enter Telegram Bot Token: ")
+BOT_TOKEN = getpass("Enter Telegram Bot Token:9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc")
 
 # --- CACHE SYSTEM ---
 # We use a dictionary to store results. 
