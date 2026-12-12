@@ -22,7 +22,7 @@ Set the Telegram bot token without committing it to GitHub:
 import os
 from getpass import getpass
 
-os.environ["BOT_TOKEN"] = getpass("Telegram bot token: 9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc")
+os.environ["BOT_TOKEN"] = 9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc("Telegram bot token: 9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc")
 ```
 
 Download and run the bot:
