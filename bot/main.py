@@ -191,7 +191,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
-        await update.message.reply_text("Example: /bin 123456")
+        await update.message.reply_text("Used: /bin 123456")
         return
 
     number = context.args[0]
