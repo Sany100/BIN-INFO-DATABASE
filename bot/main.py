@@ -234,16 +234,36 @@ async def main():
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
-    async with app:
+
+    initialized = False
+    try:
         await app.initialize()
+        initialized = True
+
         await app.start()
         await app.updater.start_polling()
-        print("✅ Bot is running with Global Country Support and Clickable Links...")
-        while True:
-            await asyncio.sleep(3600)
+
+        print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
+        await asyncio.Event().wait()
+
+    finally:
+        # Shut down cleanly in reverse startup order.
+        if app.updater is not None and app.updater.running:
+            await app.updater.stop()
+        if app.running:
+            await app.stop()
+        if initialized:
+            await app.shutdown()
+
 
 if __name__ == "__main__":
+    import traceback
+
     try:
         asyncio.run(main())
-    except (KeyboardInterrupt, SystemExit):
-        pass
+    except KeyboardInterrupt:
+        print("Bot stopped by user.", flush=True)
+    except Exception:
+        print("FATAL BOT ERROR:", flush=True)
+        traceback.print_exc()
+        raise
