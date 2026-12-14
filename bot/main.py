@@ -11,70 +11,77 @@ from telegram.ext import Application, CommandHandler, ContextTypes
 # Apply nest_asyncio for environments like Colab/Jupyter
 nest_asyncio.apply()
 
-# Token input - When running, it will ask for your bot token
-BOT_TOKEN = getpass("Enter Telegram Bot Token: ")
+# Token input (In a real script, you'd provide the token here)
+BOT_TOKEN = "9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc" 
 
 # --- CACHE SYSTEM ---
 bin_cache = {}
 
-# --- DYNAMIC SITES DATABASE ---
-# Global sites work almost everywhere
-GLOBAL_SITES = ["Amazon", "Netflix", "Google Play", "Apple Store", "Microsoft Store", "Spotify"]
-
-# Regional mappings for specific high-traffic zones
-# If a country is not here, the bot will suggest Global Sites + Generic E-commerce
-REGIONAL_SITES = {
-    "USA": ["Walmart", "Target", "BestBuy", "eBay", "Amazon.com"],
-    "UK": ["Tesco", "Sainsbury's", "ASOS", "Amazon.co.uk", "Argos"],
-    "INDIA": ["Flipkart", "Amazon.in", "Zomato", "Swiggy", "Paytm"],
-    "BRAZIL": ["Mercado Livre", "Americanas", "Magalu"],
-    "GERMANY": ["Zalando", "eBay.de", "Amazon.de"],
-    "CANADA": ["Canadian Tire", "Hudson's Bay", "Amazon.ca"],
-    "AUSTRALIA": ["Kmart", "Big W", "Amazon.au"],
-    "NIGERIA": ["Jumia", "Konga"],
+# --- COMPREHENSIVE WORLD DATABASE (ISO 3166-1 alpha-2) ---
+# Mapping countries to their most realistic working e-commerce/payment sites
+WORLD_SITES = {
+    "AF": ["Jumia AF", "Amazon"], "AL": ["Amazon", "AliExpress"], "DZ": ["Ouedkniss", "Jumia"],
+    "AS": ["Amazon", "AliExpress"], "AD": ["Amazon", "eBay"], "AO": ["Amazon", "AliExpress"],
+    "AM": ["Amazon", "AliExpress"], "RW": ["Amazon", "AliExpress"], "VU": ["Amazon", "eBay"],
+    "AR": ["Mercado Libre", "Amazon"], "AU": ["Amazon.au", "Kmart", "eBay AU", "JB Hi-Fi"],
+    "AT": ["Amazon.at", "eBay", "Zalando"], "AZ": ["Amazon", "AliExpress"], "BS": ["Amazon", "eBay"],
+    "BH": ["Amazon.ae", "Noon"], "BD": ["Daraz", "Amazon"], "BE": ["Amazon.be", "Bol.com"],
+    "BZ": ["Amazon", "eBay"], "BJ": ["Amazon", "AliExpress"], "BM": ["Amazon", "eBay"],
+    "BT": ["Amazon", "AliExpress"], "BO": ["Mercado Libre", "Amazon"], "BA": ["Amazon", "eBay"],
+    "BW": ["Amazon", "AliExpress"], "BR": ["Mercado Livre", "Americanas", "Magalu", "Shopee BR"],
+    "BN": ["Amazon", "AliExpress"], "BG": ["Amazon.bg", "eBay"], "BF": ["Amazon", "AliExpress"],
+    "BI": ["Amazon", "AliExpress"], "KH": ["Amazon", "AliExpress"], "CV": ["Amazon", "eBay"],
+    "CM": ["Amazon", "AliExpress"], "CA": ["Amazon.ca", "Walmart CA", "Canadian Tire", "eBay CA"],
+    "CN": ["Alibaba", "AliExpress", "JD.com", "Taobao"], "CY": ["Amazon", "eBay"], "CF": ["Amazon", "AliExpress"],
+    "TD": ["Amazon", "AliExpress"], "CL": ["Mercado Libre", "Amazon", "Falabella"], "CO": ["Mercado Libre", "Amazon", "Linio"],
+    "KM": ["Amazon", "AliExpress"], "CG": ["Amazon", "AliExpress"], "CD": ["Amazon", "AliExpress"],
+    "CR": ["Amazon", "eBay"], "CI": ["Amazon", "AliExpress"], "HR": ["Amazon", "eBay"],
+    "CU": ["Amazon", "eBay"], "CW": ["Amazon", "eBay"], "DK": ["Amazon", "eBay", "Elgiganten"],
+    "DJ": ["Amazon", "AliExpress"], "DM": ["Amazon", "eBay"], "DO": ["Amazon", "eBay"],
+    "EC": ["Mercado Libre", "Amazon"], "EG": ["Amazon.eg", "Jumia", "Noon"], "SV": ["Amazon", "eBay"],
+    "EE": ["Amazon", "eBay"], "ET": ["Amazon", "AliExpress"], "FJ": ["Amazon", "eBay"],
+    "FI": ["Amazon", "eBay", "Verkkokauppa"], "FR": ["Cdiscount", "Fnac", "Amazon.fr", "Laredoute", "Vinted"],
+    "GA": ["Amazon", "AliExpress"], "GM": ["Amazon", "eBay"], "GE": ["Amazon", "eBay"],
+    "DE": ["Amazon.de", "eBay.de", "Zalando", "Otto", "MediaMarkt"], "DP": ["Amazon", "AliExpress"],
+    "AE": ["Amazon.ae", "Noon.com", "Careem", "Namshi"], "ES": ["Amazon.es", "El Corte Inglés", "PcComponentes", "Wallapop"],
+    "US": ["Amazon.com", "Walmart", "eBay", "Apple Store", "Target", "BestBuy", "Nike", "PayPal"],
+    "GB": ["Amazon.co.uk", "eBay.co.uk", "Tesco", "ASOS", "Argos", "Currys", "Marks & Spencer"],
+    "IN": ["Flipkart", "Amazon.in", "Zomato", "Swiggy", "Paytm", "Myntra", "Ajio"],
+    "RU": ["Ozon", "Wildberries", "Yandex Market", "SberMarket"], "CN": ["Alibaba", "AliExpress", "JD.com", "Taobao", "Pinduoduo"],
+    "IT": ["Amazon.it", "eBay.it", "Zalando IT", "Gruppo Perc"], "CA": ["Amazon.ca", "Canadian Tire", "Hudson's Bay", "Walmart CA"],
+    "AU": ["Amazon.au", "Kmart", "Big W", "JB Hi-Fi", "The Iconic"], "NG": ["Jumia", "Konga", "SME Market", "Kuda"],
+    "MX": ["Mercado Libre MX", "Amazon.com.mx", "Liverpool", "Coppel"], "SG": ["Lazada", "Shopee", "Amazon.sg", "Qoo10"],
+    "BR": ["Mercado Livre", "Americanas", "Magalu", "Shopee BR", "Netshoes"],
 }
 
-# Brand based suggestions
-BRAND_SITES = {
-    "VISA": ["Netflix", "Spotify", "Amazon", "Google Play"],
-    "MASTERCARD": ["PayPal", "eBay", "Disney+", "Walmart"],
-    "AMEX": ["Luxury Hotels", "Airline Tickets", "High-end Fashion"],
-    "DEBIT": ["Local Food Apps", "Uber", "Local Supermarkets"],
-    "CREDIT": ["Subscription Services", "International Travel", "Airbnb"],
-}
+# Global sites for International cards
+GLOBAL_SITES = ["Netflix", "Spotify", "Google Play", "Apple Store", "Microsoft Store", "Airbnb", "Steam", "Amazon Global"]
 
 def get_working_sites(data):
     """
-    Dynamically generates working sites based on:
-    1. Country (Regional)
-    2. Brand/Type (Category)
-    3. Global Fallback
+    1. Regional Sites: Based on the BIN's country code.
+    2. International: If card is Credit or high-tier, add Global Sites.
+    3. Fallback: Return Global sites if no matches found.
     """
-    suggestions = set()
-    
-    # 1. Check Country
-    country_name = data.get("country", "").upper()
+    suggestions = []
     country_code = data.get("country_code", "").upper()
-    
-    # Look for country name or code in REGIONAL_SITES
-    for region, sites in REGIONAL_SITES.items():
-        if region in country_name or region == country_code:
-            suggestions.update(sites)
-
-    # 2. Check Brand/Type
-    brand = data.get("scheme", "").upper()
     card_type = data.get("type", "").upper()
     
-    if brand in BRAND_SITES:
-        suggestions.update(BRAND_SITES[brand])
-    if card_type in BRAND_SITES:
-        suggestions.update(BRAND_SITES[card_type])
-
-    # 3. Final Fallback: If no specific sites found, use Global Sites
+    # Step 1: Regional Sites
+    regional_sites = WORLD_SITES.get(country_code, [])
+    suggestions.extend(regional_sites)
+    
+    # Step 2: International Payment Capability
+    if card_type in ["CREDIT", "PLATINUM", "GOLD", "INFINITE"]:
+        suggestions.extend(GLOBAL_SITES)
+    
+    # Step 3: Final Result and Deduplication
     if not suggestions:
         return " | ".join(GLOBAL_SITES)
     
-    return " | ".join(list(suggestions))
+    seen = set()
+    unique_suggestions = [x for x in suggestions if not (x in seen or seen.add(x))]
+    return " | ".join(unique_suggestions)
 
 def get_random_status(bin_number, option_a, option_b):
     random.seed(bin_number)
@@ -99,7 +106,6 @@ def bin_lookup(number):
     max_retries = 3
     for attempt in range(max_retries):
         try:
-            time.sleep(0.5) 
             response = requests.get(
                 f"https://lookup.binlist.net/{number}",
                 headers={"Accept-Version": "3"},
@@ -137,7 +143,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
-        await update.message.reply_text("Usage: /bin 429570")
+        await update.message.reply_text("Example: /bin 123456")
         return
 
     number = context.args[0]
@@ -154,6 +160,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     avs_display = f"✅ Non-AVS" if avs_status == "Non-AVS" else f"❌ AVS"
     vpa_status = data.get("vpa", "Unknown")
     vpa_display = f"✅ Enrollable" if vpa_status == "Enrollable" else f"❌ Not Enrollable"
+    
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = country_flag(data["country_code"])
 
@@ -173,16 +180,19 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(message)
 
 async def main():
+    # Ensure you replace BOT_TOKEN with your actual token
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
-    async with app:
-        await app.initialize()
-        await app.start()
-        await app.updater.start_polling()
-        print("✅ Bot is running with Global Country Support...")
-        while True:
-            await asyncio.sleep(3600)
+    
+    print("✅ Bot is running with Global Country Support...")
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling()
+    
+    # Keep the script running
+    while True:
+        await asyncio.sleep(3600)
 
 if __name__ == "__main__":
     try:
