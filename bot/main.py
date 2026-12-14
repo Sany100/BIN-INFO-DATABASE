@@ -4,7 +4,6 @@ import random
 import nest_asyncio
 import requests
 import time
-from getpass import getpass
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.constants import ParseMode
@@ -12,14 +11,13 @@ from telegram.constants import ParseMode
 # Apply nest_asyncio for environments like Colab/Jupyter
 nest_asyncio.apply()
 
-# Token input - The token provided in your request is used here
+# Token input
 BOT_TOKEN = "9178129843:AAFxaCxm13Y70rDMQamupTnDHEegxPS7lUc"
 
 # --- CACHE SYSTEM ---
 bin_cache = {}
 
-# --- WORLD DATABASE (Mapping Site Name to URL) ---
-# This ensures that "Working Sites" are clickable links.
+# --- WORLD DATABASE ---
 WORLD_SITES = {
     "AF": {"Jumia AF": "https://jumia.com.af", "Local Markets": "https://google.com/search?q=AF+shopping"},
     "AL": {"Gloxs": "https://gloxs.al", "Merrex": "https://merrex.al"},
@@ -89,15 +87,11 @@ WORLD_SITES = {
     "ES": {"Amazon.es": "https://amazon.es", "El Corte Inglés": "https://elcorteingles.es", "PcComponentes": "https://pccomponentes.com", "Wallapop": "https://wallapop.com"},
     "US": {"Amazon.com": "https://amazon.com", "Walmart": "https://walmart.com", "eBay": "https://ebay.com", "Apple Store": "https://apple.com", "Target": "https://target.com", "BestBuy": "https://bestbuy.com", "Nike": "https://nike.com", "PayPal": "https://paypal.com"},
     "GB": {"Amazon.co.uk": "https://amazon.co.uk", "eBay.co.uk": "https://ebay.co.uk", "Tesco": "https://tesco.com", "ASOS": "https://asos.com", "Argos": "https://argos.co.uk", "Currys": "https://currys.co.uk", "Marks & Spencer": "https://marksandspencer.com"},
-    "IN": {"Flipkart": "https://flipkart.com", "Amazon.in": "https://amazon.in", "Zomato": "https://zomato.com", "Swiggy": "https://swiggy.com", "Paytm": "https://paytm.com", "Myntra": "https://myntra.com", "Ajio": "https://ajio.com"},
-    "RU": {"Ozon": "https://ozon.ru", "Wildberries": "https://wildberries.ru", "Yandex Market": "https://market.yandex.ru", "SberMarket": "https://sbermarket.ru"},
-    "IT": {"Amazon.it": "https://amazon.it", "eBay.it": "https://ebay.it", "Zalando IT": "https://zalando.it", "Gruppo Perc": "https://percom.it"},
-    "NG": {"Jumia": "https://jumia.com.ng", "Konga": "https://konga.com", "SME Market": "https://google.com", "Kuda": "https://kudabank.com"},
+    "IN": {"Flipkart": "https://flipkart.com", "Amazon.in": "https://amazon.in", "Zomato": "https://zomato.com", "Swiggy": "https://swiggy.in", "Myntra": "https://myntra.com", "Ajio": "https://ajio.com"},
     "MX": {"Mercado Libre MX": "https://mercadolibre.com.mx", "Amazon.com.mx": "https://amazon.com.mx", "Liverpool": "https://liverpool.com.mx", "Coppel": "https://coppel.com"},
     "SG": {"Lazada": "https://lazada.sg", "Shopee": "https://shopee.sg", "Amazon.sg": "https://amazon.sg", "Qoo10": "https://qoo10.sg"},
 }
 
-# Global sites for International cards (Dual Currency / Cross-border enabled)
 GLOBAL_SITES = {
     "Netflix": "https://netflix.com",
     "Spotify": "https://spotify.com",
@@ -110,11 +104,6 @@ GLOBAL_SITES = {
 }
 
 def get_working_sites(data):
-    """
-    Logic:
-    1. Local Match: Use WORLD_SITES based on country code.
-    2. International Match: If card is Credit/Platinum/etc, add GLOBAL_SITES.
-    """
     suggestions = []
     country_code = data.get("country_code", "").upper()
     card_type = data.get("type", "").upper()
@@ -129,12 +118,10 @@ def get_working_sites(data):
         for name, url in GLOBAL_SITES.items():
             suggestions.append(f'<a href="{url}">{name}</a>')
     
-    # Step 3: Final Result Generation
     if not suggestions:
-        # Fallback to global sites as plain text if no match
-        return " | ".join([f'<a href="{u}">{n}' for n, u in GLOBAL_SITES.items()])
+        return " | ".join([f'<a href="{u}">{n}</a>' for n, u in GLOBAL_SITES.items()])
     
-    # Remove duplicates while preserving order
+    # Remove duplicates
     seen = set()
     unique_suggestions = []
     for s in suggestions:
@@ -225,20 +212,21 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = country_flag(data["country_code"])
 
+    # Correcting HTML tags to ensure links are clickable
     message = (
-        "<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
+        f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN: <code>{number}</code>\n"
         f"🍀 VBV Status: {vbv_display}\n"
         f"🍀 Bank: {data['bank']}\n"
         f"🌍 Country: {data['country']} {flag}\n"
         f"💳 Type: {card_info}\n\n"
-        "━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f" AVS Status : {avs_display}\n"
         f" VPA Status : {vpa_display}\n"
-        "━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🚀 <b>WORKING SITES:</b>\n{working_sites}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
-    # Using parse_mode=ParseMode.HTML to make links clickable
+    
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
 
 async def main():
