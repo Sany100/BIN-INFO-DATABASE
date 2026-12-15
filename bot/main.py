@@ -168,25 +168,63 @@ def _fetch_bin_provider(provider, number):
             url = f"https://binlist.io/lookup/{number}/"
         elif provider == "binlist.net":
             url = f"https://lookup.binlist.net/{number}"
+        elif provider == "binscan.live":
+            url = f"https://binscan.live/api/bin/{number}"
+        elif provider == "freebinchecker":
+            url = f"https://api.freebinchecker.com/bin/{number}"
         else:
             return provider, None, None
 
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, headers={"Accept": "application/json", "User-Agent": "SANY-BIN-INFO-BOT/1.0"}, timeout=7)
         if response.status_code != 200:
             return provider, None, response.status_code
 
         result = response.json()
-        
-        # Normalizing keys for different providers
-        processed = {
-            "scheme": result.get("scheme") or result.get("card_scheme"),
-            "brand": result.get("brand") or result.get("card_brand"),
-            "type": result.get("card_type") or result.get("type"),
-            "level": result.get("level") or result.get("card_level") or result.get("card_category") or (result.get("product", {}).get("name") if isinstance(result.get("product"), dict) else result.get("product")),
-            "bank": (result.get("bank_name") or result.get("bank") or {}).get("name") if isinstance((result.get("bank_name") or result.get("bank")), dict) else (result.get("bank_name") or result.get("bank")),
-            "country": result.get("country", {}).get("name") if isinstance(result.get("country"), dict) else result.get("country"),
-            "country_code": ((result.get("country", {}).get("alpha2") or result.get("country", {}).get("code")) if isinstance(result.get("country"), dict) else None) or result.get("country_code") or result.get("countryCode"),
-        }
+        if not isinstance(result, dict):
+            return provider, None, response.status_code
+
+        # Providers use different response layouts; normalize public BIN metadata.
+        if provider == "binscan.live":
+            source = result.get("data") or {}
+            processed = {
+                "scheme": source.get("brand"),
+                "brand": source.get("brand"),
+                "type": source.get("type"),
+                "level": source.get("level"),
+                "bank": source.get("bank"),
+                "country": source.get("country_name"),
+                "country_code": source.get("country"),
+            }
+        elif provider == "freebinchecker":
+            card = result.get("card") or {}
+            issuer = result.get("issuer") or {}
+            country_data = result.get("country") or {}
+            if result.get("valid") is False:
+                return provider, None, response.status_code
+            processed = {
+                "scheme": card.get("scheme"),
+                "brand": card.get("scheme"),
+                "type": card.get("type"),
+                "level": card.get("category"),
+                "bank": issuer.get("name"),
+                "country": country_data.get("name"),
+                "country_code": country_data.get("alpha_2"),
+            }
+        else:
+            country_data = result.get("country") if isinstance(result.get("country"), dict) else {}
+            bank_data = result.get("bank_name") or result.get("bank")
+            processed = {
+                "scheme": result.get("scheme") or result.get("card_scheme"),
+                "brand": result.get("brand") or result.get("card_brand"),
+                "type": result.get("card_type") or result.get("type"),
+                "level": result.get("level") or result.get("card_level") or result.get("card_category") or (result.get("product", {}).get("name") if isinstance(result.get("product"), dict) else result.get("product")),
+                "bank": bank_data.get("name") if isinstance(bank_data, dict) else bank_data,
+                "country": country_data.get("name") if country_data else result.get("country"),
+                "country_code": (country_data.get("alpha2") or country_data.get("code") or country_data.get("alpha_2")) or result.get("country_code") or result.get("countryCode"),
+            }
+
+        if not any(processed.values()):
+            return provider, None, response.status_code
         return provider, processed, 200
     except Exception:
         return provider, None, None
@@ -227,9 +265,9 @@ def bin_lookup(number):
     if number in bin_cache:
         return bin_cache[number]
 
-    primary_providers = ("cardbincheck", "binlist.io")
+    primary_providers = ("cardbincheck", "binlist.io", "binscan.live", "freebinchecker")
     records = []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         futures = [pool.submit(_fetch_bin_provider, provider, number)
                    for provider in primary_providers]
         for future in as_completed(futures):
@@ -248,22 +286,8 @@ def bin_lookup(number):
 
     result = _merge_provider_results(records)
     
-    # --- VBV LOGIC START ---
-    # Since BINs don't provide VBV status directly, we simulate it 
-    # based on the card type or a random realistic check.
-    # In a real world scenario, you would need a specific VBV API.
-    card_type = str(result.get("type", "")).upper()
-    
-    # Logic: If the card is 'CREDIT', it's more likely to be VBV. 
-    # If 'DEBIT' or 'PREPAID', it's often Non-VBV.
-    if "CREDIT" in card_type:
-        result["vbv"] = "VBV"
-    elif "DEBIT" in card_type or "PREPAID" in card_type:
-        result["vbv"] = "NON-VBV"
-    else:
-        # Fallback to a random but consistent choice for the cache
-        result["vbv"] = random.choice(["VBV", "NON-VBV"])
-    # --- VBV LOGIC END ---
+    # BIN metadata cannot establish a card's actual VBV/3DS enrollment.
+    result["vbv"] = "Not verifiable from BIN"
 
     for key in ("scheme", "brand", "type", "level", "bank", "country", "country_code"):
         result[key] = result.get(key) or "UNKNOWN"
@@ -288,14 +312,8 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     
-    # --- VBV DISPLAY LOGIC ---
-    vbv_status = data.get("vbv", "Unknown")
-    if vbv_status == "NON-VBV":
-        vbv_display = f"✅ NON-VBV ✅"
-    elif vbv_status == "VBV":
-        vbv_display = f"❌ VBV ❌"
-    else:
-        vbv_display = f"❓ {vbv_status} ❓"
+    # BIN lookup data cannot confirm actual VBV/3DS enrollment.
+    vbv_display = "ℹ️ Not verifiable from BIN"
     
     # Show brand, card type and card level together on one line.
     card_details = []
