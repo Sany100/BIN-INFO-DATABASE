@@ -5,6 +5,7 @@ import random
 import nest_asyncio
 import requests
 import time
+import pycountry
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
@@ -130,15 +131,25 @@ WORLD_SITES = {
 APPLE_STORE_COUNTRIES = ["US", "SA", "AE", "GB", "CA", "FR", "DE", "IT", "ES", "DK", "NO", "SE", "AT", "BE", "LU", "NL"]
 
 def get_flag_emoji(country_code):
-    if not country_code or country_code == "UNKNOWN":
+    code = str(country_code or "").strip().upper()
+    if not re.fullmatch(r"[A-Z]{2}", code):
         return "🏳️"
-    try:
-        # Basic mapping for common codes if emoji conversion is complex
-        # For simplicity, this function just returns the code if a map isn't provided
-        # In a real scenario, use a library like 'pycountry' or a hardcoded map
-        return f"{country_code} 🚩" 
-    except:
-        return "🏳️"
+    return "".join(chr(ord(char) + 127397) for char in code)
+
+
+def get_country_display(country, country_code):
+    code = str(country_code or "").strip().upper()
+    name = str(country or "").strip()
+    if isinstance(country, dict):
+        name = str(country.get("name") or "").strip()
+    if code and code != "UNKNOWN":
+        record = pycountry.countries.get(alpha_2=code)
+        if record:
+            name = record.name
+    if not name or name.upper() == "UNKNOWN":
+        name = code or "UNKNOWN"
+    code_display = f" ({code})" if code and code != "UNKNOWN" else ""
+    return f"{name.upper()}{code_display} {get_flag_emoji(code)}"
 
 def get_working_sites(data):
     country_code = data.get("country_code", "UNKNOWN")
@@ -171,9 +182,9 @@ def _fetch_bin_provider(provider, number):
             "scheme": result.get("scheme") or result.get("card_scheme"),
             "brand": result.get("brand") or result.get("card_brand"),
             "type": result.get("card_type") or result.get("type"),
-            "bank": result.get("bank_name") or result.get("bank"),
+            "bank": (result.get("bank_name") or result.get("bank") or {}).get("name") if isinstance((result.get("bank_name") or result.get("bank")), dict) else (result.get("bank_name") or result.get("bank")),
             "country": result.get("country", {}).get("name") if isinstance(result.get("country"), dict) else result.get("country"),
-            "country_code": result.get("country", {}).get("alpha2") if isinstance(result.get("country"), dict) else result.get("country_code"),
+            "country_code": (result.get("country", {}).get("alpha2") or result.get("country", {}).get("code")) if isinstance(result.get("country"), dict) else (result.get("country_code") or result.get("countryCode")),
         }
         return provider, processed, 200
     except Exception:
@@ -296,7 +307,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🍀 BIN ➜ <code>{number}</code>\n"
         f"🍀 VBV Status ➜ {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
-        f"🌍 Country ➜ {data['country']} {flag}\n"
+        f"🌍 Country ➜ {get_country_display(data['country'], data['country_code'])}\n"
         f"💳 Type ➜ {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"Apple Store ➜ {apple_store_status}\n"
