@@ -19,7 +19,6 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 bin_cache = {}
 
 # --- WORLD DATABASE ---
-# Expanded to include EU countries, USA, and specific labels (2D/3D)
 WORLD_SITES = {
     "SA": {
         "Amazon.sa (3D)": "https://amazon.sa",
@@ -45,7 +44,6 @@ WORLD_SITES = {
         "Local Stores (2D)": "https://google.com",
         "Craigslist (2D)": "https://craigslist.org"
     },
-    # European Union (EU) Countries
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
@@ -72,52 +70,60 @@ WORLD_SITES = {
     "SI": {"Local Stores (2D)": "https://google.com", "eBay SI (3D)": "https://ebay.com"},
     "SK": {"Alza SK (3D)": "https://alza.sk", "Mall SK (3D)": "https://mall.sk"},
     "AF": {"Jumia AF (3D)": "https://jumia.com.af", "Local Markets (2D)": "https://google.com/search?q=AF+shopping"},
-"AL": {"Gloxs (3D)": "https://gloxs.al", "Merrex (3D)": "https://merrex.al"},
-"DZ": {"Ouedkniss (2D)": "https://ouedkniss.com", "Jumia DZ (3D)": "https://jumia.dz"},
-"AS": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"AD": {"Andorra Shopping (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"AO": {"Jumia AO (3D)": "https://jumia.com.ao", "AliExpress (3D)": "https://aliexpress.com"},
-"AM": {"Wildberries AM (3D)": "https://wildberries.am", "AliExpress (3D)": "https://aliexpress.com"},
-"RW": {"Kiku (3D)": "https://kiku.rw", "Jumia RW (3D)": "https://jumia.rw"},
-"VU": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"AR": {"Mercado Libre AR (3D)": "https://mercadolibre.com.ar", "Amazon AR (3D)": "https://amazon.com"},
-"AU": {"Amazon.au (3D)": "https://amazon.com.au", "Kmart (3D)": "https://kmart.com.au", "eBay AU (3D)": "https://ebay.com.au", "JB Hi-Fi (3D)": "https://jbhifi.com.au", "The Iconic (3D)": "https://theiconic.com.au"},
-"AZ": {"Trendyol AZ (3D)": "https://trendyol.com", "AliExpress (3D)": "https://aliexpress.com"},
-"BS": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"BH": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Talabat (3D)": "https://talabat.com"},
-"BD": {
-    "Daraz BD (3D)": "https://daraz.com.bd",
-    "Foodpanda BD (3D)": "https://foodpanda.com.bd",
-    "Rokomari (3D)": "https://rokomari.com",
-    "Gaming Top-up (2D)": "https://google.com/search?q=BD+Gaming+Topup",
-    "Gift Card Shop (2D)": "https://google.com/search?q=BD+Gift+Cards"
-},
-"BZ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"BJ": {"Jumia BJ (3D)": "https://jumia.bj", "AliExpress (3D)": "https://aliexpress.com"},
-"BM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"BT": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"BO": {"Mercado Libre BO (3D)": "https://mercadolibre.com.bo", "Amazon (3D)": "https://amazon.com"},
-"BA": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"BW": {"Takealot (3D)": "https://takealot.com", "AliExpress (3D)": "https://aliexpress.com"},
-"BR": {"Mercado Livre (3D)": "https://mercadolivre.com.br", "Americanas (3D)": "https://americanas.com.br", "Magalu (3D)": "https://magalu.com.br", "Shopee BR (3D)": "https://shopee.com.br"},
-"BN": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"BF": {"Jumia BF (3D)": "https://jumia.bf", "AliExpress (3D)": "https://aliexpress.com"},
-"BI": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"KH": {"Amazon (3D)": "https://amazon.com", "AliExpress (3D)": "https://aliexpress.com"},
-"CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-"CM": {"Jumia CM (3D)": "https://jumia.cm", "AliExpress (3D)": "https://aliexpress.com"},
-"CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca", "eBay CA (3D)": "https://ebay.ca"},
-"CN": {"Alibaba (3D)": "https://alibaba.com", "AliExpress (3D)": "https://aliexpress.com", "JD.com (3D)": "https://jd.com", "Taobao (3D)": "https://taobao.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
-"CF": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"TD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
-"CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com"}
+    "AL": {"Gloxs (3D)": "https://gloxs.al", "Merrex (3D)": "https://merrex.al"},
+    "DZ": {"Ouedkniss (2D)": "https://ouedkniss.com", "Jumia DZ (3D)": "https://jumia.dz"},
+    "AS": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "AD": {"Andorra Shopping (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AO": {"Jumia AO (3D)": "https://jumia.com.ao", "AliExpress (3D)": "https://aliexpress.com"},
+    "AM": {"Wildberries AM (3D)": "https://wildberries.am", "AliExpress (3D)": "https://aliexpress.com"},
+    "RW": {"Kiku (3D)": "https://kiku.rw", "Jumia RW (3D)": "https://jumia.rw"},
+    "VU": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AR": {"Mercado Libre AR (3D)": "https://mercadolibre.com.ar", "Amazon AR (3D)": "https://amazon.com"},
+    "AU": {"Amazon.au (3D)": "https://amazon.com.au", "Kmart (3D)": "https://kmart.com.au", "eBay AU (3D)": "https://ebay.com.au", "JB Hi-Fi (3D)": "https://jbhifi.com.au", "The Iconic (3D)": "https://theiconic.com.au"},
+    "AZ": {"Trendyol AZ (3D)": "https://trendyol.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BS": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BH": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Talabat (3D)": "https://talabat.com"},
+    "BD": {
+        "Daraz BD (3D)": "https://daraz.com.bd",
+        "Foodpanda BD (3D)": "https://foodpanda.com.bd",
+        "Rokomari (3D)": "https://rokomari.com",
+        "Gaming Top-up (2D)": "https://google.com/search?q=BD+Gaming+Topup",
+        "Gift Card Shop (2D)": "https://google.com/search?q=BD+Gift+Cards"
+    },
+    "BZ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BJ": {"Jumia BJ (3D)": "https://jumia.bj", "AliExpress (3D)": "https://aliexpress.com"},
+    "BM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BT": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BO": {"Mercado Libre BO (3D)": "https://mercadolibre.com.bo", "Amazon (3D)": "https://amazon.com"},
+    "BA": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BW": {"Takealot (3D)": "https://takealot.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BR": {"Mercado Livre (3D)": "https://mercadolivre.com.br", "Americanas (3D)": "https://americanas.com.br", "Magalu (3D)": "https://magalu.com.br", "Shopee BR (3D)": "https://shopee.com.br"},
+    "BN": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BF": {"Jumia BF (3D)": "https://jumia.bf", "AliExpress (3D)": "https://aliexpress.com"},
+    "BI": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "KH": {"Amazon (3D)": "https://amazon.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CM": {"Jumia CM (3D)": "https://jumia.cm", "AliExpress (3D)": "https://aliexpress.com"},
+    "CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca"},
+    "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CN": {"Tmall (3D)": "https://tmall.com", "Taobao (3D)": "https://taobao.com", "JD.com (3D)": "https://jd.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
+    "CF": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "TD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com"}
 }
 
 # Global fallback if country is not in the detailed list
 GLOBAL_SITES = {
     "AliExpress (3D)": "https://aliexpress.com",
     "eBay (3D)": "https://ebay.com",
-    "Amazon (3D)": "https://amazon.com",
+    "Netflix (3D)": "https://netflix.com",
+    "Spotify (3D)": "https://spotify.com",
+    "Google Play (3D)": "https://play.google.com",
+    "Apple Store (3D)": "https://apple.com",
+    "Microsoft Store (3D)": "https://microsoft.com",
+    "Airbnb (2D)": "https://airbnb.com",
+    "Steam (2D)": "https://steampowered.com",
+    "Amazon Global (3D)": "https://amazon.com"
 }
 
 def get_flag_emoji(country_code):
@@ -222,25 +228,13 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
 
-async def main():
+if __name__ == "__main__":
+    # Creating the Application
     app = Application.builder().token(BOT_TOKEN).build()
+    
+    # Adding Handlers
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
 
-    try:
-        await app.initialize()
-        await app.start()
-        await app.updater.start_polling()
-        print("✅ BIN INFO BOT is running. Press Stop to shut it down.")
-        await asyncio.Event().wait()
-    finally:
-        await app.stop()
-        await app.shutdown()
-
-if __name__ == "__main__":
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        print("Bot stopped by user.")
-    except Exception as e:
-        print(f"FATAL BOT ERROR: {e}")
+    print("✅ BIN INFO BOT is running. Press Ctrl+C to shut it down.")
+    app.run_polling()
