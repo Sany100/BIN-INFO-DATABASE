@@ -289,7 +289,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     flag = get_flag_emoji(data["country_code"])
 
     country_code = data.get("country_code", "").upper()
-    apple_store_status = "✅ ✅" if country.get("alpha2") if False else ( "✅ ✅" if country_code in APPLE_STORE_COUNTRIES else "❌ ❌")
+    apple_store_status = "✅ ✅" if country_code in APPLE_STORE_COUNTRIES else "❌ ❌"
 
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
