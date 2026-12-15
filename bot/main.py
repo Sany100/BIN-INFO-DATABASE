@@ -154,8 +154,8 @@ def get_working_sites(data):
     return "\n".join(sites_list)
 
 def bin_lookup(number):
-    if not re.match(r"^\d{4,8}$", number):
-        return {"error": "Invalid BIN format. Please enter 4 to 8 digits."}
+    if not re.match(r"^\d{6}$", number):
+        return {"error": "Invalid BIN format. Please enter 6 digits."}
     
     try:
         response = requests.get(f"https://lookup.binlist.net/{number}", timeout=10)
