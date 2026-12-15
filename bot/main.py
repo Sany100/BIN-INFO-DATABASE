@@ -260,7 +260,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🌍 Country: {data['country']} {flag}\n"
         f"💳 Type: {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
     
