@@ -292,7 +292,9 @@ def bin_lookup(number):
                 records.append((provider, record))
 
     # Use binlist.net only as a scarce-quota backup when core metadata is absent.
-    core_fields = ("scheme", "type", "country", "country_code")
+    # Bank/issuer is a core field too: query the low-quota third provider
+    # whenever the first two providers omit it or disagree about it.
+    core_fields = ("scheme", "type", "bank", "country", "country_code")
     current = _merge_provider_results(records) if records else {}
     missing_core = not records or any(
         not current.get(field) or current.get(field) == "UNKNOWN"
