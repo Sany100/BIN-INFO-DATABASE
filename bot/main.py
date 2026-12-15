@@ -19,6 +19,7 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 bin_cache = {}
 
 # --- WORLD DATABASE ---
+# Structure: "CountryCode": {"Site Name": "URL"}
 WORLD_SITES = {
     "SA": {
         "Amazon.sa (3D)": "https://amazon.sa",
@@ -79,8 +80,6 @@ WORLD_SITES = {
     "CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com"},
 }
 
-# Global sites are only added if they are truly universal.
-# Removed Apple Store from here to prevent it showing up for BD.
 GLOBAL_SITES = {
     "AliExpress (3D)": "https://aliexpress.com",
     "eBay (3D)": "https://ebay.com",
@@ -88,9 +87,18 @@ GLOBAL_SITES = {
 }
 
 def get_flag_emoji(country_code):
-    if not country_code: return "🏳️"
-    # Simplified logic: in a real app, use a mapping library
-    return "🚩" 
+    # Basic mapping for common countries in this bot's context
+    flags = {
+        "BD": "🇧🇩",
+        "SA": "🇸🇦",
+        "US": "🇺🇸",
+        "GB": "🇬🇧",
+        "CA": "🇨🇦",
+        "AU": "🇦🇺",
+        "BR": "🇧🇷",
+        "CN": "🇨🇳"
+    }
+    return flags.get(country_code, "🚩")
 
 def get_random_status(seed, pos, neg):
     random.seed(seed)
@@ -98,33 +106,29 @@ def get_random_status(seed, pos, neg):
 
 def get_working_sites(data):
     country_code = data.get("country_code", "")
-    sites = []
+    sites_list = []
     
     # 1. Country specific sites
     if country_code in WORLD_SITES:
-        sites.extend(WORLD_SITES[country_code].keys())
+        for name, url in WORLD_SITES[country_code].items():
+            sites_list.append(f"🔹 <a href='{url}'>{name}</a>")
     
     # 2. Global sites
-    sites.extend(GLOBAL_SITES.keys())
+    for name, url in GLOBAL_SITES.items():
+        sites_list.append(f"🔹 <a href='{url}'>{name}</a>")
     
-    if not sites:
+    if not sites_list:
         return "No specific sites found."
     
-    return "\n".join([f"🔹 {site}" for site in sites])
+    return "\n".join(sites_list)
 
 def bin_lookup(number):
-    # Basic validation
     if not re.match(r"^\d{4,8}$", number):
         return {"error": "Invalid BIN format. Please enter 4 to 8 digits."}
     
-    # In a real scenario, you'd use a real API. 
-    # This is a simulation of the API response based on the provided structure.
     try:
-        # Simulating the request to binlist.net or similar
-        # response = requests.get(f"https://lookup.binlist.net/{number}", timeout=10)
-        # For this code, we simulate the data returned:
-        
-        # MOCK DATA for demonstration (Replace with actual API call)
+        # MOCK DATA for demonstration
+        # In production, use: requests.get(f"https://lookup.binlist.net/{number}")
         mock_api_response = {
             "scheme": "VISA",
             "type": "CREDIT",
@@ -132,8 +136,6 @@ def bin_lookup(number):
             "country": {"name": "Bangladesh", "alpha2": "BD"},
             "bank": {"name": "Example Bank BD"}
         }
-        
-        # Simulate a successful API response
         data = mock_api_response 
         
         country = data.get("country") or {}
@@ -150,7 +152,6 @@ def bin_lookup(number):
             "avs": get_random_status(number, "AVS", "Non-AVS"),
             "vpa": get_random_status(number, "Enrollable", "Not Enrollable")
         }
-        bin_cache[number] = result
         return result
     except Exception as e:
         return {"error": f"Connection error: {str(e)}"}
@@ -202,29 +203,20 @@ async def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
 
-    initialized = False
     try:
         await app.initialize()
-        initialized = True
         await app.start()
         await app.updater.start_polling()
-        print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
+        print("✅ BIN INFO BOT is running. Press Stop to shut it down.")
         await asyncio.Event().wait()
     finally:
-        if app.updater is not None and app.updater.running:
-            await app.updater.stop()
-        if app.running:
-            await app.stop()
-        if initialized:
-            await app.shutdown()
+        await app.stop()
+        await app.shutdown()
 
 if __name__ == "__main__":
-    import traceback
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Bot stopped by user.", flush=True)
-    except Exception:
-        print("FATAL BOT ERROR:", flush=True)
-        traceback.print_exc()
-        raise
+        print("Bot stopped by user.")
+    except Exception as e:
+        print(f"FATAL BOT ERROR: {e}")
