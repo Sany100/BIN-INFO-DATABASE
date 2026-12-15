@@ -104,9 +104,9 @@ WORLD_SITES = {
     "KH": {"Amazon (3D)": "https://amazon.com", "AliExpress (3D)": "https://aliexpress.com"},
     "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
     "CM": {"Jumia CM (3D)": "https://jumia.cm", "AliExpress (3D)": "https://aliexpress.com"},
-    "CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca"},
-    "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-    "CN": {"Tmall (3D)": "https://tmall.com", "Taobao (3D)": "https://taobao.com", "JD.com (3D)": "https://jd.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
+    "CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca", "eBay CA (3D)": "https://ebay.ca"},
+    "CN": {"Tmall (3D)": "https://tmall.com", "JD.com (3D)": "https://jd.com", "Alibaba (3D)": "https://alibaba.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
+    "CO": {"Mercado Libre CO (3D)": "https://mercadolibre.com.co", "Amazon (3D)": "https://amazon.com"},
     "CF": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
     "TD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
     "CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com"}
@@ -229,12 +229,12 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
 
 if __name__ == "__main__":
-    # Creating the Application
+    # Create the Application and add handlers
     app = Application.builder().token(BOT_TOKEN).build()
     
-    # Adding Handlers
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
 
     print("✅ BIN INFO BOT is running. Press Ctrl+C to shut it down.")
+    # run_polling is the standard way to start the bot in a blocking manner
     app.run_polling()
