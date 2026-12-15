@@ -362,7 +362,7 @@ async def apitest_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
 
     number = str(context.args[0]).strip()
-    if not re.fullmatch(r"\\d{6,8}", number):
+    if not re.fullmatch(r"\d{6,8}", number):
         await update.message.reply_text("❌ ৬-৮ সংখ্যার BIN দিন। সম্পূর্ণ কার্ড নম্বর দেবেন না।")
         return
 
