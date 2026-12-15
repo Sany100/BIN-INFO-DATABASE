@@ -207,7 +207,6 @@ def bin_lookup(number):
             result.update({
                 "vbv": "Not verifiable from BIN",
                 "avs": "Not verifiable from BIN",
-                "vpa": "Not verifiable from BIN"
             })
 
             bin_cache[number] = result
@@ -249,8 +248,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     vbv_display = "ℹ️ Not verifiable from BIN"
     avs_status = data.get("avs", "Not provided by BIN API")
     avs_display = "ℹ️ Not verifiable from BIN"
-    vpa_status = data.get("vpa", "Not provided by BIN API")
-    vpa_display = "ℹ️ Not verifiable from BIN"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
@@ -263,7 +260,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🌍 Country: {data['country']} {flag}\n"
         f"💳 Type: {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f" VPA Status : ℹ️ Not verifiable from BIN\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
