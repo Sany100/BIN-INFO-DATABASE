@@ -277,7 +277,6 @@ def bin_lookup(number):
     # BIN databases do not verify cardholder authentication/security status.
     result.update({
         "vbv": "Not verifiable from BIN",
-        "avs": "Not verifiable from BIN",
     })
     bin_cache[number] = result
     return result
@@ -300,8 +299,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
     vbv_display = "ℹ️ Not verifiable from BIN"
-    avs_status = data.get("avs", "Not provided by BIN API")
-    avs_display = "ℹ️ Not verifiable from BIN"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
