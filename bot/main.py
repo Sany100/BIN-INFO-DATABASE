@@ -315,17 +315,16 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # BIN lookup data cannot confirm actual VBV/3DS enrollment.
     vbv_display = "ℹ️ Not verifiable from BIN"
     
-    # Show brand, card type and card level together on one line.
+    # Always show Brand, Card Type and Card Level in one consistent line.
+    # Use scheme as a brand fallback; never invent a missing card level.
+    brand_value = str(data.get("brand") or data.get("scheme") or "UNKNOWN").strip().upper()
+    type_value = str(data.get("type") or "UNKNOWN").strip().upper()
+    level_value = str(data.get("level") or "UNKNOWN").strip().upper()
     card_details = []
-    for value in (
-        data.get("brand") or data.get("scheme"),
-        data.get("type"),
-        data.get("level"),
-    ):
-        display_value = str(value or "").strip().upper()
-        if display_value and display_value != "UNKNOWN" and display_value not in card_details:
+    for display_value in (brand_value, type_value, level_value):
+        if display_value not in card_details:
             card_details.append(display_value)
-    card_info = ", ".join(card_details) or "UNKNOWN"
+    card_info = ", ".join(card_details)
     flag = get_flag_emoji(data["country_code"])
 
     country_code = data.get("country_code", "").upper()
