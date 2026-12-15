@@ -184,7 +184,7 @@ def _fetch_bin_provider(provider, number):
             "type": result.get("card_type") or result.get("type"),
             "bank": (result.get("bank_name") or result.get("bank") or {}).get("name") if isinstance((result.get("bank_name") or result.get("bank")), dict) else (result.get("bank_name") or result.get("bank")),
             "country": result.get("country", {}).get("name") if isinstance(result.get("country"), dict) else result.get("country"),
-            "country_code": (result.get("country", {}).get("alpha2") or result.get("country", {}).get("code")) if isinstance(result.get("country"), dict) else (result.get("country_code") or result.get("countryCode")),
+            "country_code": ((result.get("country", {}).get("alpha2") or result.get("country", {}).get("code")) if isinstance(result.get("country"), dict) else None) or result.get("country_code") or result.get("countryCode"),
         }
         return provider, processed, 200
     except Exception:
