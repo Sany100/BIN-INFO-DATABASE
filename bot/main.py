@@ -297,10 +297,17 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         vbv_display = f"❓ {vbv_status} ❓"
     
-    scheme_display = str(data.get("scheme", "UNKNOWN")).upper()
-    brand_display = str(data.get("brand", "UNKNOWN")).upper()
-    type_display = str(data.get("type", "UNKNOWN")).upper()
-    level_display = str(data.get("level", "UNKNOWN")).upper()
+    # Show brand, card type and card level together on one line.
+    card_details = []
+    for value in (
+        data.get("brand") or data.get("scheme"),
+        data.get("type"),
+        data.get("level"),
+    ):
+        display_value = str(value or "").strip().upper()
+        if display_value and display_value != "UNKNOWN" and display_value not in card_details:
+            card_details.append(display_value)
+    card_info = ", ".join(card_details) or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
 
     country_code = data.get("country_code", "").upper()
@@ -312,10 +319,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🍀 VBV Status ➜ {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
         f"🌍 Country ➜ {get_country_display(data['country'], data['country_code'])}\n"
-        f"💳 Scheme ➜ {scheme_display}\n"
-        f"🏷️ Brand ➜ {brand_display}\n"
-        f"💳 Card Type ➜ {type_display}\n"
-        f"⭐ Card Level ➜ {level_display}\n\n"
+        f"💳 Type ➜ {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"Apple Store ➜ {apple_store_status}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
