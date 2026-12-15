@@ -52,13 +52,49 @@ WORLD_SITES = {
         "Gaming Top-up (2D)": "https://google.com/search?q=BD+Gaming+Topup",
         "Gift Card Shop (2D)": "https://google.com/search?q=BD+Gift+Cards"
     },
+    "DE": {
+    "OTTO (3D)": "https://www.otto.de",
+    "Zalando (3D)": "https://www.zalando.de",
+    "MediaMarkt (3D)": "https://www.mediamarkt.de",
+    "Saturn (3D)": "https://www.saturn.de",
+    "Kaufland (3D)": "https://www.kaufland.de",
+    "Lidl (3D)": "https://www.lidl.de",
+    "About You (3D)": "https://www.aboutyou.de",
+    "Douglas (3D)": "https://www.douglas.de",
+    "Cyberport (3D)": "https://www.cyberport.de",
+    "Steam (3D)": "https://store.steampowered.com",
+    "GameStop (3D)": "https://www.gamestop.de",
+    "Codashop (3D)": "https://www.codashop.com/en-de/",
+    "MediaMarkt Gift Cards (3D)": "https://www.mediamarkt.de/de/specials/guthabenkarte",
+    "Saturn Gift Cards (3D)": "https://www.saturn.de/de/specials/guthabenkarte",
+    "Dundle (3D)": "https://dundle.com/de/en/",
+    "beCHARGE (3D)": "https://www.becharge.de/de-en"
+},
+"DK": {
+    "Matas (3D)": "https://www.matas.dk",
+    "Proshop (3D)": "https://www.proshop.dk",
+    "Elgiganten (3D)": "https://www.elgiganten.dk",
+    "Power (3D)": "https://www.power.dk",
+    "Bilka (3D)": "https://www.bilka.dk",
+    "Coolshop (3D)": "https://www.coolshop.dk",
+    "Magasin (3D)": "https://www.magasin.dk",
+    "Nemlig (3D)": "https://www.nemlig.com",
+    "JYSK (3D)": "https://jysk.dk",
+    "DBA (3D)": "https://www.dba.dk",
+    "Boozt (3D)": "https://www.boozt.com/dk/da",
+    "Saxo (3D)": "https://www.saxo.com",
+    "Codashop (3D)": "https://www.codashop.com/en-dk/",
+    "Steam (3D)": "https://store.steampowered.com",
+    "PlayStation Store (3D)": "https://store.playstation.com",
+    "Xbox (3D)": "https://www.xbox.com/da-DK",
+    "Dundle (3D)": "https://dundle.com/dk/",
+    "Gift Off (3D)": "https://giftoff.com/gift-cards/popular?country=DK"
+},
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
     "CY": {"Local Shops (2D)": "https://google.com", "eBay CY (3D)": "https://ebay.com"},
     "CZ": {"Alza CZ (3D)": "https://alza.cz", "Mall CZ (3D)": "https://mall.cz"},
-    "DE": {"Amazon DE (3D)": "https://amazon.de", "eBay DE (3D)": "https://ebay.de", "Otto (3D)": "https://otto.de"},
-    "DK": {"Amazon DK (3D)": "https://amazon.dk", "Elgiganten (3D)": "https://elgiganten.dk"},
     "EE": {"Amazon EE (3D)": "https://amazon.ee", "eBay EE (2D)": "https://ebay.com"},
     "ES": {"Amazon ES (3D)": "https://amazon.es", "eBay ES (3D)": "https://ebay.es", "El Corte Inglés (3D)": "https://elcorteingles.es"},
     "FR": {"Amazon FR (3D)": "https://amazon.fr", "Cdiscount (3D)": "https://cdiscount.com", "Fnac (3D)": "https://fnac.fr"},
@@ -298,7 +334,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
-    vbv_display = "ℹ️ Not verifiable from BIN"
+    vbv_display = f"✅ {vbv_status} ✅" if "Non-VBV" in vbv_status else f"❌ {vbv_status} ❌"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
