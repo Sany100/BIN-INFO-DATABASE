@@ -175,7 +175,25 @@ def _fetch_bin_provider(provider, number):
         else:
             return provider, None, None
 
-        response = requests.get(url, headers={"Accept": "application/json", "User-Agent": "SANY-BIN-INFO-BOT/1.0"}, timeout=7)
+        headers = {
+            "Accept": "application/json",
+            "User-Agent": "Mozilla/5.0 (compatible; SANY-BIN-INFO-BOT/1.0)",
+        }
+        response = None
+        last_error = None
+        for attempt in range(3):
+            try:
+                response = requests.get(url, headers=headers, timeout=(5, 12))
+                if response.status_code in (429, 500, 502, 503, 504) and attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+                    continue
+                break
+            except requests.RequestException as exc:
+                last_error = exc
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+        if response is None:
+            return provider, None, None
         if response.status_code != 200:
             return provider, None, response.status_code
 
@@ -209,19 +227,20 @@ def _fetch_bin_provider(provider, number):
                 "country_code": source.get("country"),
             }
         elif provider == "freebinchecker":
-            card = result.get("card") or {}
-            issuer = result.get("issuer") or {}
-            country_data = result.get("country") or {}
-            if result.get("valid") is False:
+            # Official response schema: card, issuer and country objects.
+            card = result.get("card") if isinstance(result.get("card"), dict) else {}
+            issuer = result.get("issuer") if isinstance(result.get("issuer"), dict) else {}
+            country_data = result.get("country") if isinstance(result.get("country"), dict) else {}
+            if result.get("valid") is False or not card:
                 return provider, None, response.status_code
             processed = {
-                "scheme": card.get("scheme"),
-                "brand": card.get("scheme"),
+                "scheme": card.get("scheme") or card.get("brand"),
+                "brand": card.get("brand") or card.get("scheme"),
                 "type": card.get("type"),
-                "level": card.get("category"),
+                "level": card.get("category") or card.get("sub-category"),
                 "bank": issuer.get("name"),
                 "country": country_data.get("name"),
-                "country_code": country_data.get("alpha_2"),
+                "country_code": country_data.get("alpha_2") or country_data.get("alpha-2-code"),
             }
         else:
             country_data = result.get("country") if isinstance(result.get("country"), dict) else {}
