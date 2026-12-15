@@ -44,6 +44,13 @@ WORLD_SITES = {
         "Local Stores (2D)": "https://google.com",
         "Craigslist (2D)": "https://craigslist.org"
     },
+    "BD": {
+        "Daraz BD (3D)": "https://daraz.com.bd",
+        "Foodpanda BD (3D)": "https://foodpanda.com.bd",
+        "Rokomari (3D)": "https://rokomari.com",
+        "Gaming Top-up (2D)": "https://google.com/search?q=BD+Gaming+Topup",
+        "Gift Card Shop (2D)": "https://google.com/search?q=BD+Gift+Cards"
+    },
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
