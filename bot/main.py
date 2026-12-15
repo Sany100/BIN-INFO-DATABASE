@@ -12,7 +12,7 @@ from telegram.constants import ParseMode
 # Apply nest_asyncio for environments like Colab/Jupyter
 nest_asyncio.apply()
 
-# Token input
+# Token input - Replace with your actual token or set as environment variable
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 
 # --- CACHE SYSTEM ---
@@ -87,16 +87,9 @@ GLOBAL_SITES = {
 }
 
 def get_flag_emoji(country_code):
-    # Basic mapping for common countries in this bot's context
+    # Mapping common countries, otherwise return generic flag
     flags = {
-        "BD": "🇧🇩",
-        "SA": "🇸🇦",
-        "US": "🇺🇸",
-        "GB": "🇬🇧",
-        "CA": "🇨🇦",
-        "AU": "🇦🇺",
-        "BR": "🇧🇷",
-        "CN": "🇨🇳"
+        "BD": "🇧🇩", "SA": "🇸🇦", "US": "🇺🇸", "GB": "🇬🇧", "CA": "🇨🇦", "AU": "🇦🇺", "BR": "🇧🇷", "CN": "🇨🇳"
     }
     return flags.get(country_code, "🚩")
 
@@ -127,17 +120,14 @@ def bin_lookup(number):
         return {"error": "Invalid BIN format. Please enter 4 to 8 digits."}
     
     try:
-        # MOCK DATA for demonstration
-        # In production, use: requests.get(f"https://lookup.binlist.net/{number}")
-        mock_api_response = {
-            "scheme": "VISA",
-            "type": "CREDIT",
-            "brand": "GOLD",
-            "country": {"name": "Bangladesh", "alpha2": "BD"},
-            "bank": {"name": "Example Bank BD"}
-        }
-        data = mock_api_response 
-        
+        # Real API call to binlist.net
+        response = requests.get(f"https://lookup.binlist.net/{number}", timeout=10)
+        if response.status_code == 429:
+            return {"error": "API Rate limit reached. Please try again later."}
+        elif response.status_code != 200:
+            return {"error": f"API Error: {response.status_code}"}
+            
+        data = response.json()
         country = data.get("country") or {}
         bank = data.get("bank") or {}
         
@@ -182,6 +172,9 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
 
+    # Apple Store check: Common countries with Apple Store (simplified list)
+    apple_store_available = "✅ Available" if data["country_code"] in ["US", "GB", "CA", "AU", "DE", "FR", "CN", "JP", "KR", "IT", "ES"] else "❌ Not Available/Unknown"
+
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN: <code>{number}</code>\n"
@@ -192,6 +185,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f" AVS Status : {avs_display}\n"
         f" VPA Status : {vpa_display}\n"
+        f" Apple Store : {apple_store_available}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
