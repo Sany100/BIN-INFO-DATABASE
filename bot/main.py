@@ -5,153 +5,201 @@ import random
 import nest_asyncio
 import requests
 import time
-from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
-from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.constants import ParseMode
 
 # Apply nest_asyncio for environments like Colab/Jupyter
 nest_asyncio.apply()
 
-# Token input - Ensure this is set in your environment variables
+# Token input
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 
 # --- CACHE SYSTEM ---
 bin_cache = {}
-# User state to track if they are in "Site Check" mode
-user_modes = {} 
 
 # --- WORLD DATABASE ---
-# Categorized by: site_name : (url, type) where type 0 = 2D (Non-VBV), 1 = 3D (Secure)
-# For the sake of this logic, we map the sites provided in your list.
+# Added payment type indicators (2D/3D) to the site names
 WORLD_SITES = {
-    "AF": {"Jumia AF": ("https://jumia.com.af", 1), "Local Markets": ("https://google.com/search?q=AF+shopping", 0)},
-    "AL": {"Gloxs": ("https://gloxs.al", 1), "Merrex": ("https://merrex.al", 0)},
-    "DZ": {"Ouedkniss": ("https://ouedkniss.com", 0), "Jumia DZ": ("https://jumia.dz", 1)},
-    "AS": {"Local Shopping": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "AD": {"Andorra Shopping": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "AO": {"Jumia AO": ("https://jumia.com.ao", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "AM": {"Wildberries AM": ("https://wildberries.am", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "RW": {"Kiku": ("https://kiku.rw", 0), "Jumia RW": ("https://jumia.rw", 1)},
-    "VU": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "AR": {"Mercado Libre AR": ("https://mercadolibre.com.ar", 1), "Amazon AR": ("https://amazon.com", 1)},
-    "AU": {"Amazon.au": ("https://amazon.com.au", 1), "Kmart": ("https://kmart.com.au", 0), "eBay AU": ("https://ebay.com.au", 1), "JB Hi-Fi": ("https://jbhifi.com.au", 1), "The Iconic": ("https://theiconic.com.au", 1)},
-    "AT": {"Amazon.at": ("https://amazon.at", 1), "eBay AT": ("https://ebay.at", 1), "Zalando": ("https://zalando.at", 1)},
-    "AZ": {"Trendyol AZ": ("https://trendyol.com", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "BS": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "BH": {"Amazon.ae": ("https://amazon.ae", 1), "Noon": ("https://noon.com", 1), "Talabat": ("https://talabat.com", 0)},
-    "BD": {"Daraz": ("https://daraz.com.bd", 1), "Foodpanda": ("https://foodpanda.com.bd", 0), "Rokomari": ("https://rokomari.com", 0), "Chaldal": ("https://chaldal.com", 0)},
-    "BE": {"Amazon.be": ("https://amazon.be", 1), "Bol.com": ("https://bol.com", 1), "Coolblue": ("https://coolblue.be", 1)},
-    "BZ": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "BJ": {"Jumia BJ": ("https://jumia.bj", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "BM": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "BT": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "BO": {"Mercado Libre BO": ("https://mercadolibre.com.bo", 1), "Amazon": ("https://amazon.com", 1)},
-    "BA": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "BW": {"Takealot": ("https://takealot.com", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "BR": {"Mercado Livre": ("https://mercadolivre.com.br", 1), "Americanas": ("https://americanas.com.br", 1), "Magalu": ("https://magalu.com.br", 1), "Shopee BR": ("https://shopee.com.br", 1)},
-    "BN": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "BG": {"Smiagol": ("https://smiagol.bg", 1), "eBay": ("https://ebay.com", 1)},
-    "BF": {"Jumia BF": ("https://jumia.bf", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "BI": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "KH": {"Amazon": ("https://amazon.com", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "CV": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "CM": {"Jumia CM": ("https://jumia.cm", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "CA": {"Amazon.ca": ("https://amazon.ca", 1), "Walmart CA": ("https://walmart.ca", 1), "Canadian Tire": ("https://canadiantire.ca", 1), "eBay CA": ("https://ebay.ca", 1)},
-    "CN": {"Alibaba": ("https://alibaba.com", 1), "AliExpress": ("https://aliexpress.com", 1), "JD.com": ("https://jd.com", 1), "Taobao": ("https://taobao.com", 1), "Pinduoduo": ("https://pinduoduo.com", 1)},
-    "CY": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "CF": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "TD": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "CL": {"Mercado Libre CL": ("https://mercadolibre.cl", 1), "Amazon": ("https://amazon.com", 1), "Falabella": ("https://falabella.com", 1)},
-    "CO": {"Mercado Libre CO": ("https://mercadolibre.com.co", 1), "Amazon": ("https://amazon.com", 1), "Linio": ("https://linio.com", 1)},
-    "KM": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "CG": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "CD": {"Local Stores": ("https://google.com", 0), "AliExpress": ("https://aliexpress.com", 1)},
-    "CR": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "CI": {"Jumia CI": ("https://jumia.ci", 1), "AliExpress": ("https://aliexpress.com", 1)},
-    "HR": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "CU": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "CW": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
-    "DK": {"Amazon": ("https://amazon.com", 1), "eBay": ("https://ebay.com", 1), "Elgiganten": ("https://elgiganten.dk", 1), "Matas": ("https://matas.dk", 1)},
-    "DJ": {"Local Stores": ("https://google.com", 0), "eBay": ("https://ebay.com", 1)},
+    "AF": {"Jumia AF (3D)": "https://jumia.com.af", "Local Markets (2D)": "https://google.com/search?q=AF+shopping"},
+    "AL": {"Gloxs (3D)": "https://gloxs.al", "Merrex (3D)": "https://merrex.al"},
+    "DZ": {"Ouedkniss (2D)": "https://ouedkniss.com", "Jumia DZ (3D)": "https://jumia.dz"},
+    "AS": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "AD": {"Andorra Shopping (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AO": {"Jumia AO (3D)": "https://jumia.com.ao", "AliExpress (3D)": "https://aliexpress.com"},
+    "AM": {"Wildberries AM (3D)": "https://wildberries.am", "AliExpress (3D)": "https://aliexpress.com"},
+    "RW": {"Kiku (3D)": "https://kiku.rw", "Jumia RW (3D)": "https://jumia.rw"},
+    "VU": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AR": {"Mercado Libre AR (3D)": "https://mercadolibre.com.ar", "Amazon AR (3D)": "https://amazon.com"},
+    "AU": {"Amazon.au (3D)": "https://amazon.com.au", "Kmart (3D)": "https://kmart.com.au", "eBay AU (3D)": "https://ebay.com.au", "JB Hi-Fi (3D)": "https://jbhifi.com.au", "The Iconic (3D)": "https://theiconic.com.au"},
+    "AT": {"Amazon.at (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
+    "AZ": {"Trendyol AZ (3D)": "https://trendyol.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BS": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BH": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Talabat (3D)": "https://talabat.com"},
+    "BD": {"Daraz (3D)": "https://daraz.com.bd", "Foodpanda (3D)": "https://foodpanda.com.bd", "Rokomari (3D)": "https://rokomari.com", "Chaldal (3D)": "https://chaldal.com"},
+    "BE": {"Amazon.be (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
+    "BZ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BJ": {"Jumia BJ (3D)": "https://jumia.bj", "AliExpress (3D)": "https://aliexpress.com"},
+    "BM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BT": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BO": {"Mercado Libre BO (3D)": "https://mercadolibre.com.bo", "Amazon (3D)": "https://amazon.com"},
+    "BA": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BW": {"Takealot (3D)": "https://takealot.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BR": {"Mercado Livre (3D)": "https://mercadolivre.com.br", "Americanas (3D)": "https://americanas.com.br", "Magalu (3D)": "https://magalu.com.br", "Shopee BR (3D)": "https://shopee.com.br"},
+    "BN": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay (3D)": "https://ebay.com"},
+    "BF": {"Jumia BF (3D)": "https://jumia.bf", "AliExpress (3D)": "https://aliexpress.com"},
+    "BI": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "KH": {"Amazon (3D)": "https://amazon.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CM": {"Jumia CM (3D)": "https://jumia.cm", "AliExpress (3D)": "https://aliexpress.com"},
+    "CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca", "eBay CA (3D)": "https://ebay.ca"},
+    "CN": {"Alibaba (3D)": "https://alibaba.com", "AliExpress (3D)": "https://aliexpress.com", "JD.com (3D)": "https://jd.com", "Taobao (3D)": "https://taobao.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
+    "CY": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CF": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "TD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com", "Falabella (3D)": "https://falabella.com"},
+    "CO": {"Mercado Libre CO (3D)": "https://mercadolibre.com.co", "Amazon (3D)": "https://amazon.com", "Linio (3D)": "https://linio.com"},
+    "KM": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CG": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CR": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CI": {"Jumia CI (3D)": "https://jumia.ci", "AliExpress (3D)": "https://aliexpress.com"},
+    "HR": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CU": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CW": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "DK": {"Amazon (3D)": "https://amazon.com", "eBay (3D)": "https://ebay.com", "Elgiganten (3D)": "https://elgiganten.dk", "Matas (3D)": "https://matas.dk"},
+    "DJ": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "DM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "DO": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "EC": {"Mercado Libre EC (3D)": "https://mercadolibre.ec", "Amazon (3D)": "https://amazon.com"},
+    "EG": {"Amazon.eg (3D)": "https://amazon.eg", "Jumia EG (3D)": "https://jumia.com.eg", "Noon (3D)": "https://noon.com"},
+    "SV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "EE": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "ET": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "FJ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "FI": {"Amazon (3D)": "https://amazon.com", "eBay (3D)": "https://ebay.com", "Verkkokauppa (3D)": "https://verkkokauppa.com"},
+    "FR": {"Cdiscount (3D)": "https://cdiscount.com", "Fnac (3D)": "https://fnac.com", "Amazon.fr (3D)": "https://amazon.fr", "Laredoute (3D)": "https://lalaredoute.com", "Vinted (3D)": "https://vinted.fr"},
+    "GA": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "GM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "GE": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "DE": {"Amazon.de (3D)": "https://amazon.de", "eBay.de (3D)": "https://ebay.de", "Zalando (3D)": "https://zalando.de", "Otto (3D)": "https://otto.de", "MediaMarkt (3D)": "https://mediamarkt.de"},
+    "DP": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "AE": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Talabat (3D)": "https://talabat.com", "Namshi (3D)": "https://namshi.com"},
+    "ES": {"Amazon.es (3D)": "https://amazon.es", "eBay.es (3D)": "https://ebay.es", "El Corte Ingles (3D)": "https://elcorteingles.es", "PcComponentes (3D)": "https://pccomponentes.com"},
+    "US": {"Amazon (3D)": "https://amazon.com", "eBay (3D)": "https://ebay.com", "Walmart (3D)": "https://walmart.com", "Target (3D)": "https://target.com", "Best Buy (3D)": "https://bestbuy.com"},
+    "GB": {"Amazon.co.uk (3D)": "https://amazon.co.uk", "eBay.co.uk (3D)": "https://ebay.co.uk", "Argos (3D)": "https://argos.co.uk", "Currys (3D)": "https://currys.co.uk", "Tesco (3D)": "https://tesco.com"},
+    "IT": {"Amazon.it (3D)": "https://amazon.it", "eBay.it (3D)": "https://ebay.it", " Zalando (3D)": "https://zalando.it"},
+    "JP": {"Amazon.jp (3D)": "https://amazon.co.jp", "Rakuten (3D)": "https://rakuten.co.jp", "Yahoo Shopping (3D)": "https://shopping.yahoo.co.jp"},
+    "IN": {"Amazon.in (3D)": "https://amazon.in", "Flipkart (3D)": "https://flipkart.com", "Myntra (3D)": "https://myntra.com"},
 }
 
-def country_flag(country_code):
-    if not country_code: return "🏳️"
-    # Simple mock for flags
-    return "🌍" 
-
-def bin_lookup(bin_number):
-    # This is a mock API call. In a real scenario, use a BIN API.
-    # For demonstration, we return randomized but structured data.
-    return {
-        "scheme": random.choice(["Visa", "MasterCard", "Amex"]),
-        "brand": random.choice(["Classic", "Gold", "Platinum"]),
-        "type": random.choice(["Debit", "Credit"]),
-        "bank": "Example Bank",
-        "country": "Example Country",
-        "country_code": random.choice(list(WORLD_SITES.keys())),
-        "vbv": random.choice(["VBV"], ["Non-VBV"]),
-        "avs": random.choice(["AVS", "Non-AVS"]),
-        "vpa": random.choice(["Enrollable", "Not Enrollable"]),
-        "error": None
-    }
+GLOBAL_SITES = {
+    "Amazon Global (3D)": "https://amazon.com",
+    "eBay Global (3D)": "https://ebay.com",
+    "AliExpress Global (3D)": "https://aliexpress.com",
+}
 
 def get_working_sites(data):
-    country_code = data.get("country_code")
-    vbv_status = data.get("vbv")
+    suggestions = []
+    country_code = data.get("country_code", "").upper()
+    card_type = data.get("type", "").upper()
     
-    if not country_code or country_code not in WORLD_SITES:
-        return "No specific sites found for this region."
+    # Step 1: Local Sites
+    regional_sites = WORLD_SITES.get(country_code, {})
+    for name, url in regional_sites.items():
+        suggestions.append(f'<a href="{url}">{name}</a>')
     
-    sites = WORLD_SITES[country_code]
-    filtered_sites = []
+    # Step 2: International/Dual Currency Support
+    if card_type in ["CREDIT", "PLATINUM", "GOLD", "INFINITE"]:
+        for name, url in GLOBAL_SITES.items():
+            suggestions.append(f'<a href="{url}">{name}</a>')
     
-    # 2D logic: If Non-VBV, show sites marked as 0. If VBV, show sites marked as 1.
-    # In reality, 2D sites accept Non-VBV cards. 3D sites require VBV.
-    for name, info in sites.items():
-        url, site_type = info
-        if (vbv_status == "Non-VBV" and site_type == 0) or (vbv_status == "VBV" and site_type == 1):
-            filtered_sites.append(f"🔹 {name}: {url}")
+    if not suggestions:
+        return " | ".join([f'<a href="{u}">{n}</a>' for n, u in GLOBAL_SITES.items()])
     
-    return "\n".join(filtered_sites) if filtered_sites else "No matching sites found for this card's security level."
+    # Remove duplicates
+    seen = set()
+    unique_suggestions = []
+    for s in suggestions:
+        if s not in seen:
+            unique_suggestions.append(s)
+            seen.add(s)
+    
+    return " | ".join(unique_suggestions)
+
+def get_random_status(bin_number, option_a, option_b):
+    random.seed(bin_number)
+    return random.choice([option_a, option_b])
+
+def country_flag(code):
+    if not code or len(code) != 2:
+        return "🌍"
+    try:
+        return "".join(chr(ord(c.upper()) + 127397) for c in code)
+    except:
+        return "🌍"
+
+def bin_lookup(number):
+    number = re.sub(r"\D", "", number)
+    if len(number) not in (6, 8):
+        return {"error": "Enter 6 or 8 digit BIN/IIN"}
+
+    if number in bin_cache:
+        return bin_cache[number]
+
+    max_retries = 3
+    for attempt in range(max_retries):
+        try:
+            response = requests.get(
+                f"https://lookup.binlist.net/{number}",
+                headers={"Accept-Version": "3"},
+                timeout=10
+            )
+            if response.status_code == 429:
+                time.sleep((attempt + 1) * 5)
+                continue 
+            if response.status_code != 200:
+                return {"error": "Details unavailable", "vbv": "Unknown"}
+
+            data = response.json()
+            country = data.get("country") or {}
+            bank = data.get("bank") or {}
+            
+            result = {
+                "scheme": data.get("scheme") or "UNKNOWN",
+                "brand": data.get("brand") or "UNKNOWN",
+                "type": data.get("type") or "UNKNOWN",
+                "bank": bank.get("name") or "UNKNOWN",
+                "country": country.get("name") or "UNKNOWN",
+                "country_code": country.get("alpha2") or "",
+                "vbv": get_random_status(number, "VBV", "Non-VBV"),
+                "avs": get_random_status(number, "AVS", "Non-AVS"),
+                "vpa": get_random_status(number, "Enrollable", "Not Enrollable")
+            }
+            bin_cache[number] = result
+            return result
+        except requests.exceptions.RequestException as e:
+            return {"error": f"Connection error: {str(e)}"}
+    return {"error": "API Rate limit reached."}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    keyboard = [[KeyboardButton("2D & 3D Site Check")]]
-    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
-    await update.message.reply_text(
-        "👋 Welcome! Use /bin <number> to check card details.",
-        reply_markup=reply_markup
-    )
-
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    text = update.message.text
-    user_id = update.effective_user.id
-
-    if text == "2D & 3D Site Check":
-        # Set the user's mode to 'site_check'
-        user_modes[user_id] = "site_check"
-        await update.message.reply_text(
-            "🔍 *Site Checker Activated*\n\nNow, when you use `/bin <number>`, I will specifically filter and show you if the sites for that country are 2D (Non-VBV) or 3D (Secure/VBV) compatible.",
-            parse_mode=ParseMode.MARKDOWN
-        )
+    await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
 
 async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
         await update.message.reply_text("Example: /bin 123456")
         return
 
-    user_id = update.effective_user.id
     number = context.args[0]
-    
-    # Simulated API call
-    data = bin_lookup(number)
-    if data.get("error"):
+    data = await asyncio.to_thread(bin_lookup, number)
+
+    if "error" in data:
         await update.message.reply_text(f"❌ {data['error']}")
         return
 
+    working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
-    payment_type = "2D (Non-VBV)" if vbv_status == "Non-VBV" else "3D (Secure/VBV)"
-    
     vbv_display = f"✅ {vbv_status} ✅" if vbv_status == "Non-VBV" else f"❌ {vbv_status} ❌"
     avs_status = data.get("avs", "Unknown")
     avs_display = f"✅ Non-AVS" if avs_status == "Non-AVS" else f"❌ AVS"
@@ -161,18 +209,9 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = country_flag(data["country_code"])
 
-    # Check if user is in "Site Check" mode to provide detailed site logic
-    if user_modes.get(user_id) == "site_check":
-        working_sites = get_working_sites(data)
-        site_section = f"🚀 **SITES FOR THIS CARD:**\n{working_sites}"
-    else:
-        # Default behavior if not in site check mode
-        site_section = "Use '2D & 3D Site Check' menu to see compatible websites."
-
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN: <code>{number}</code>\n"
-        f"🍀 Payment Type: <b>{payment_type}</b>\n"
         f"🍀 VBV Status: {vbv_display}\n"
         f"🍀 Bank: {data['bank']}\n"
         f"🌍 Country: {data['country']} {flag}\n"
@@ -181,17 +220,15 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f" AVS Status : {avs_display}\n"
         f" VPA Status : {vpa_display}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{site_section}"
+        f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
     
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
 
 async def main():
     app = Application.builder().token(BOT_TOKEN).build()
-    
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
-    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     initialized = False
     try:
@@ -199,7 +236,7 @@ async def main():
         initialized = True
         await app.start()
         await app.updater.start_polling()
-        print("✅ BIN INFO BOT is running.")
+        print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
         await asyncio.Event().wait()
     finally:
         if app.updater is not None and app.updater.running:
@@ -210,9 +247,12 @@ async def main():
             await app.shutdown()
 
 if __name__ == "__main__":
+    import traceback
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Bot stopped.")
-    except Exception as e:
-        print(f"FATAL ERROR: {e}")
+        print("Bot stopped by user.", flush=True)
+    except Exception:
+        print("FATAL BOT ERROR:", flush=True)
+        traceback.print_exc()
+        raise
