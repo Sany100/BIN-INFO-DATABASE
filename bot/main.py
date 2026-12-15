@@ -5,15 +5,15 @@ import random
 import nest_asyncio
 import requests
 import time
-from telegram import Update
-from telegram.ext import Application, CommandHandler, ContextTypes
+from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
+from telegram.ext import Application, CommandHandler, ContextTypes, MessageHandler, filters
 from telegram.constants import ParseMode
 
 # Apply nest_asyncio for environments like Colab/Jupyter
 nest_asyncio.apply()
 
-# Token input
-BOT_TOKEN = os.environ["BOT_TOKEN"]
+# Token input - Ensure this is set in your environment variables
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 
 # --- CACHE SYSTEM ---
 bin_cache = {}
@@ -89,19 +89,19 @@ WORLD_SITES = {
     "US": {"Amazon.com": "https://amazon.com", "Walmart": "https://walmart.com", "eBay": "https://ebay.com", "Apple Store": "https://apple.com", "Target": "https://target.com", "BestBuy": "https://bestbuy.com", "Nike": "https://nike.com", "PayPal": "https://paypal.com"},
     "GB": {"Amazon.co.uk": "https://amazon.co.uk", "eBay.co.uk": "https://ebay.co.uk", "Tesco": "https://tesco.com", "ASOS": "https://asos.com", "Argos": "https://argos.co.uk", "Currys": "https://currys.co.uk", "Marks & Spencer": "https://marksandspencer.com"},
     "IN": {"Flipkart": "https://flipkart.com", "Amazon.in": "https://amazon.in", "Zomato": "https://zomato.com", "Swiggy": "https://swiggy.in", "Myntra": "https://myntra.com", "Ajio": "https://ajio.com"},
-    "MX": {"Mercado Libre MX": "https://mercadolibre.com.mx", "Amazon.com.mx": "https://amazon.com.mx", "Liverpool": "https://liverpool.com.mx", "Coppel": "https://coppel.com"},
-    "SG": {"Lazada": "https://lazada.sg", "Shopee": "https://shopee.sg", "Amazon.sg": "https://amazon.sg", "Qoo10": "https://qoo10.sg"},
+    "MX": {"Mercado Libre MX": "https://mercadolibre.com.mx", "Amazon.com.mx": "https://amazon.com.mx", "Walmart MX": "https://walmart.com.mx"},
+    "SG": {"Lazada": "https://lazada.sg", "Shopee SG": "https://shopee.sg", "Amazon SG": "https://amazon.sg"},
 }
 
 GLOBAL_SITES = {
+    "Amazon Global": "https://amazon.com",
+    "eBay Global": "https://ebay.com",
+    "AliExpress": "https://aliexpress.com",
     "Netflix": "https://netflix.com",
     "Spotify": "https://spotify.com",
-    "Google Play": "https://play.google.com",
-    "Apple Store": "https://apple.com",
-    "Microsoft Store": "https://microsoft.com",
-    "Airbnb": "https://airbnb.com",
-    "Steam": "https://steampowered.com",
-    "Amazon Global": "https://amazon.com"
+    "Apple": "https://apple.com",
+    "Microsoft": "https://microsoft.com",
+    "Google Store": "https://store.google.com"
 }
 
 def get_working_sites(data):
@@ -109,12 +109,10 @@ def get_working_sites(data):
     country_code = data.get("country_code", "").upper()
     card_type = data.get("type", "").upper()
     
-    # Step 1: Local Sites
     regional_sites = WORLD_SITES.get(country_code, {})
     for name, url in regional_sites.items():
         suggestions.append(f'<a href="{url}">{name}</a>')
     
-    # Step 2: International/Dual Currency Support
     if card_type in ["CREDIT", "PLATINUM", "GOLD", "INFINITE"]:
         for name, url in GLOBAL_SITES.items():
             suggestions.append(f'<a href="{url}">{name}</a>')
@@ -122,7 +120,6 @@ def get_working_sites(data):
     if not suggestions:
         return " | ".join([f'<a href="{u}">{n}</a>' for n, u in GLOBAL_SITES.items()])
     
-    # Remove duplicates
     seen = set()
     unique_suggestions = []
     for s in suggestions:
@@ -188,7 +185,23 @@ def bin_lookup(number):
     return {"error": "API Rate limit reached."}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
+    # Custom Keyboard with the requested button
+    keyboard = [[KeyboardButton("2D & 3D Site Check")]]
+    reply_markup = ReplyKeyboardMarkup(keyboard, resize_keyboard=True)
+    await update.message.reply_text(
+        "👋 Welcome! Use /bin <number> to check card details.",
+        reply_markup=reply_markup
+    )
+
+async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    text = update.message.text
+    if text == "2D & 3D Site Check":
+        await update.message.reply_text(
+            "🔍 *Site Checker Activated*\n\nPlease use `/bin <number>` to search for sites. \n\n"
+            "The bot will now analyze if the BIN supports 2D (No Pin) or 3D (Secure) payments "
+            "based on the country and card type.",
+            parse_mode=ParseMode.MARKDOWN
+        )
 
 async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
@@ -204,6 +217,12 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
+    
+    # Logic for 2D/3D Classification
+    # Generally, Non-VBV cards are considered "2D" (easier to charge)
+    # VBV cards are "3D" (require verification)
+    payment_type = "2D (Non-VBV)" if vbv_status == "Non-VBV" else "3D (Secure/VBV)"
+    
     vbv_display = f"✅ {vbv_status} ✅" if vbv_status == "Non-VBV" else f"❌ {vbv_status} ❌"
     avs_status = data.get("avs", "Unknown")
     avs_display = f"✅ Non-AVS" if avs_status == "Non-AVS" else f"❌ AVS"
@@ -213,10 +232,10 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = country_flag(data["country_code"])
 
-    # Correcting HTML tags to ensure links are clickable
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN: <code>{number}</code>\n"
+        f"🍀 Payment Type: <b>{payment_type}</b>\n"
         f"🍀 VBV Status: {vbv_display}\n"
         f"🍀 Bank: {data['bank']}\n"
         f"🌍 Country: {data['country']} {flag}\n"
@@ -232,22 +251,21 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def main():
     app = Application.builder().token(BOT_TOKEN).build()
+    
+    # Handlers
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, handle_message))
 
     initialized = False
     try:
         await app.initialize()
         initialized = True
-
         await app.start()
         await app.updater.start_polling()
-
         print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
         await asyncio.Event().wait()
-
     finally:
-        # Shut down cleanly in reverse startup order.
         if app.updater is not None and app.updater.running:
             await app.updater.stop()
         if app.running:
@@ -255,10 +273,8 @@ async def main():
         if initialized:
             await app.shutdown()
 
-
 if __name__ == "__main__":
     import traceback
-
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
