@@ -91,6 +91,27 @@ WORLD_SITES = {
     "Dundle (3D)": "https://dundle.com/dk/",
     "Gift Off (3D)": "https://giftoff.com/gift-cards/popular?country=DK"
 },
+"AE": {
+        "Amazon AE (3D)": "https://amazon.ae",
+        "Noon AE (3D)": "https://noon.com",
+        "Namshi (3D)": "https://namshi.com",
+        "6thStreet (3D)": "https://6thstreet.com",
+        "Ounass (3D)": "https://onasse.com",
+        "FirstCry AE (3D)": "https://firstcry.ae",
+        "eBay AE (3D)": "https://ebay.com"
+    },
+    "IN": {
+        "Amazon India (3D)": "https://www.amazon.in",
+        "Flipkart (3D)": "https://www.flipkart.com",
+        "Ajio (3D)": "https://www.ajio.com",
+        "Myntra (3D)": "https://www.myntra.com",
+        "Nykaa (3D)": "https://www.nykaa.com",
+        "Tata CLiQ (3D)": "https://www.tatacliq.com",
+        "Reliance Digital (3D)": "https://www.reliancedigital.in",
+        "BigBasket (3D)": "https://www.bigbasket.com",
+        "Zomato (3D)": "https://www.zomato.com",
+        "Swiggy (3D)": "https://www.swiggy.com"
+    },
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
