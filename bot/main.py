@@ -378,7 +378,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     
-    # BIN lookup data cannot confirm actual VBV/3DS enrollment.
     # --- VBV DISPLAY LOGIC ---
     vbv_status = data.get("vbv", "Unknown")
     if vbv_status == "NON-VBV":
