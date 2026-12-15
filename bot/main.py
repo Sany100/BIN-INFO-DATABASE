@@ -19,7 +19,21 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 bin_cache = {}
 
 # --- WORLD DATABASE ---
+# Added Saudi Arabia (SA) with a wide range of 2D and 3D sites
 WORLD_SITES = {
+    "SA": {
+        "Amazon.sa (3D)": "https://amazon.sa",
+        "Noon.com (3D)": "https://noon.com",
+        "Jarir Bookstore (3D)": "https://jarir.com",
+        "Extra (3D)": "https://extra.com",
+        "Namshi (3D)": "https://namshi.com",
+        "Salla (2D/3D)": "https://salla.sa",
+        "Zid (2D/3D)": "https://zid.sa",
+        "HungerStation (3D)": "https://hungerstation.com",
+        "Jahez (3D)": "https://jahez.net",
+        "Patisserie (2D)": "https://google.com/search?q=SA+local+bakery",
+        "Local Shops (2D)": "https://google.com.sa"
+    },
     "AF": {"Jumia AF (3D)": "https://jumia.com.af", "Local Markets (2D)": "https://google.com/search?q=AF+shopping"},
     "AL": {"Gloxs (3D)": "https://gloxs.al", "Merrex (3D)": "https://merrex.al"},
     "DZ": {"Ouedkniss (2D)": "https://ouedkniss.com", "Jumia DZ (3D)": "https://jumia.dz"},
@@ -76,33 +90,38 @@ WORLD_SITES = {
     "MT": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
     "MV": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
     "NP": {"Daraz NP (3D)": "https://daraz.com.np", "Sastodeal (3D)": "https://sastodeal.com"},
+    "NL": {"Amazon.nl (3D)": "https://amazon.nl", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.nl"},
+    "NO": {" Komplett (3D)": "https://komplett.no", "Elkjøp (3D)": "https://elkjop.no"},
+    "NZ": {"JB Hi-Fi NZ (3D)": "https://jbhifi.co.nz", "Mighty Ape (3D)": "https://mightyape.co.nz"},
     "OM": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com"},
-    "PK": {"Daraz PK (3D)": "https://daraz.pk", "PriceList (2D)": "https://google.com"},
+    "PK": {"Daraz PK (3D)": "https://daraz.pk", "Foodpanda (3D)": "https://foodpanda.com.pk"},
+    "PH": {"Lazada PH (3D)": "https://lazada.com.ph", "Shopee PH (3D)": "https://shopee.ph"},
+    "PL": {"Allegro (3D)": "https://allegro.pl", "Amazon PL (3D)": "https://amazon.pl"},
+    "PT": {"Worten (3D)": "https://worten.pt", "Amazon PT (3D)": "https://amazon.pt"},
     "QA": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com"},
-    "RS": {"KupujemProdajem (2D)": "https://kupujemprodajem.rs", "Amazon RS (3D)": "https://amazon.com"},
-    "SE": {"Amazon.se (3D)": "https://amazon.se", "Elgiganten (3D)": "https://elgiganten.se"},
-    "VN": {"Shopee VN (3D)": "https://shopee.vn", "Lazada VN (3D)": "https://lazada.vn"},
-    "ZA": {"Takealot (3D)": "https://takealot.com", "Amazon ZA (3D)": "https://amazon.com"},
+    "RO": {"eMAG (3D)": "https://emag.ro", "Sellea (2D)": "https://google.com"},
+    "RS": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "RU": {"Ozon (3D)": "https://ozon.ru", "Wildberries (3D)": "https://wildberries.ru", "Yandex Market (3D)": "https://market.yandex.ru"},
+    "SG": {"Lazada SG (3D)": "https://lazada.sg", "Shopee SG (3D)": "https://shopee.sg", "Amazon SG (3D)": "https://amazon.sg"},
+    "TR": {"Trendyol (3D)": "https://trendyol.com", "Hepsiburada (3D)": "https://hepsiburada.com", "N11 (3D)": "https://n11.com"},
+    "US": {"Amazon (3D)": "https://amazon.com", "Walmart (3D)": "https://walmart.com", "eBay (3D)": "https://ebay.com", "BestBuy (3D)": "https://bestbuy.com"},
 }
 
-# Global sites that support international payment
 GLOBAL_SITES = {
-    "Netflix (3D)": "https://netflix.com",
-    "Spotify (3D)": "https://spotify.com",
+    "AliExpress (3D)": "https://aliexpress.com",
+    "eBay Global (3D)": "https://ebay.com",
+    "Amazon Global (3D)": "https://amazon.com",
     "Google Play (3D)": "https://play.google.com",
     "Apple Store (3D)": "https://apple.com",
     "Microsoft Store (3D)": "https://microsoft.com",
     "Airbnb (2D)": "https://airbnb.com",
     "Steam (2D)": "https://steampowered.com",
-    "Amazon Global (3D)": "https://amazon.com"
 }
 
 def get_flag_emoji(country_code):
     """Converts ISO 2-letter country code to Unicode emoji flag."""
     if not country_code or len(country_code) != 2:
         return "🏳️"
-    # Regional Indicator Symbols start at U+1200 (actually 1F1E6 for A)
-    # Calculation: 0x1F1E6 is 'A'
     return "".join(chr(0x1F1E6 + ord(c) - 65) for c in country_code.upper())
 
 def get_random_status(number, pos, neg):
@@ -114,7 +133,9 @@ def get_working_sites(data):
     # Get local sites for the country
     local_sites = WORLD_SITES.get(country_code, {})
     
-    # Combine local sites with global sites
+    # Filter Global Sites: Only show if they are generally accepted in that region
+    # In a real scenario, you'd have a mapping of GLOBAL_SITES to acceptable countries.
+    # Here, we merge them all, but local sites take priority.
     all_sites = {**local_sites, **GLOBAL_SITES}
     
     if not all_sites:
@@ -134,6 +155,7 @@ def bin_lookup(number):
         return bin_cache[number]
 
     try:
+        # Using binlist.net API
         response = requests.get(
             f"https://lookup.binlist.net/{number}",
             headers={"Accept-Version": "3"},
@@ -148,6 +170,8 @@ def bin_lookup(number):
         country = data.get("country") or {}
         bank = data.get("bank") or {}
         
+        # Note: Real VBV/AVS cannot be checked via BIN alone without a payment gateway.
+        # We simulate this based on the bank's typical behavior or random assignment.
         result = {
             "scheme": data.get("scheme") or "UNKNOWN",
             "brand": data.get("brand") or "UNKNOWN",
