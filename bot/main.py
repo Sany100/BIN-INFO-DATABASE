@@ -184,7 +184,20 @@ def _fetch_bin_provider(provider, number):
             return provider, None, response.status_code
 
         # Providers use different response layouts; normalize public BIN metadata.
-        if provider == "binscan.live":
+        if provider == "cardbincheck":
+            source = result.get("data") if isinstance(result.get("data"), dict) else result
+            processed = {
+                "scheme": source.get("scheme"),
+                "brand": source.get("brand") or source.get("scheme"),
+                "type": source.get("funding") or source.get("type"),
+                "level": source.get("segment") or source.get("level"),
+                "bank": source.get("issuer") or source.get("bank"),
+                "country": source.get("country_name") or (source.get("country") or {}).get("name") if isinstance(source.get("country"), dict) else source.get("country_name") or source.get("country"),
+                "country_code": source.get("country_code") or (source.get("country") or {}).get("alpha2") if isinstance(source.get("country"), dict) else source.get("country_code"),
+            }
+            if result.get("success") is False:
+                return provider, None, response.status_code
+        elif provider == "binscan.live":
             source = result.get("data") or {}
             processed = {
                 "scheme": source.get("brand"),
@@ -343,6 +356,34 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
 
+async def apitest_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.args:
+        await update.message.reply_text("ব্যবহার: /apitest <6-8 digit BIN>\nশুধু BIN/IIN দিন, সম্পূর্ণ কার্ড নম্বর নয়।")
+        return
+
+    number = str(context.args[0]).strip()
+    if not re.fullmatch(r"\\d{6,8}", number):
+        await update.message.reply_text("❌ ৬-৮ সংখ্যার BIN দিন। সম্পূর্ণ কার্ড নম্বর দেবেন না।")
+        return
+
+    providers = ("cardbincheck", "binlist.io", "binlist.net", "binscan.live", "freebinchecker")
+    await update.message.reply_text("🔎 পাঁচটি BIN metadata provider পরীক্ষা করা হচ্ছে...")
+    results = []
+    with ThreadPoolExecutor(max_workers=len(providers)) as pool:
+        futures = [pool.submit(_fetch_bin_provider, provider, number) for provider in providers]
+        for future in as_completed(futures):
+            provider, record, status = future.result()
+            if record:
+                fields = [key for key in ("brand", "type", "level", "bank", "country") if record.get(key)]
+                results.append(f"✅ {provider}: HTTP {status or 200} — তথ্য পাওয়া গেছে ({', '.join(fields) or 'metadata'})")
+            else:
+                status_text = f"HTTP {status}" if status is not None else "connection/SSL/timeout বা provider error"
+                results.append(f"❌ {provider}: {status_text}")
+
+    order = {name: i for i, name in enumerate(providers)}
+    results.sort(key=lambda line: order.get(line.split(":")[0].replace("✅ ", "").replace("❌ ", ""), 99))
+    await update.message.reply_text("📊 BIN API TEST RESULT\n\n" + "\n".join(results))
+
 async def main():
     if BOT_TOKEN == "YOUR_BOT_TOKEN_HERE":
         print("Please set the BOT_TOKEN in the code or as an environment variable.")
@@ -351,6 +392,7 @@ async def main():
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
+    app.add_handler(CommandHandler("apitest", apitest_command))
 
     initialized = False
     try:
