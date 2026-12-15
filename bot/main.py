@@ -247,11 +247,10 @@ def _merge_provider_results(records):
             continue
         
         ranked = sorted(values.values(), key=lambda item: item["count"], reverse=True)
+        # Keep the best-supported value; on a tie, retain the first available value.
         if len(ranked) > 1 and ranked[0]["count"] == ranked[1]["count"]:
-            merged[field] = "UNKNOWN"
             conflicts.append(field)
-        else:
-            merged[field] = ranked[0]["value"]
+        merged[field] = ranked[0]["value"]
     
     merged["data_conflicts"] = conflicts
     merged["data_sources"] = [provider for provider, _ in records]
@@ -265,9 +264,9 @@ def bin_lookup(number):
     if number in bin_cache:
         return bin_cache[number]
 
-    primary_providers = ("cardbincheck", "binlist.io")
+    primary_providers = ("cardbincheck", "binlist.io", "binscan.live", "freebinchecker")
     records = []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=len(primary_providers)) as pool:
         futures = [pool.submit(_fetch_bin_provider, provider, number)
                    for provider in primary_providers]
         for future in as_completed(futures):
@@ -315,16 +314,15 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # BIN lookup data cannot confirm actual VBV/3DS enrollment.
     vbv_display = "ℹ️ Not verifiable from BIN"
     
-    # Preserve the compact legacy format: scheme, type, and level.
-    # Fall back to brand when scheme is unavailable; do not fabricate metadata.
-    scheme_value = str(data.get("scheme") or data.get("brand") or "UNKNOWN").strip().upper()
-    type_value = str(data.get("type") or "UNKNOWN").strip().upper()
-    level_value = str(data.get("level") or "UNKNOWN").strip().upper()
+    # Display available Brand, Type and Level only; never invent missing metadata.
+    brand_value = str(data.get("brand") or data.get("scheme") or "").strip().upper()
+    type_value = str(data.get("type") or "").strip().upper()
+    level_value = str(data.get("level") or "").strip().upper()
     card_details = []
-    for display_value in (scheme_value, type_value, level_value):
-        if display_value and display_value not in card_details:
+    for display_value in (brand_value, type_value, level_value):
+        if display_value and display_value != "UNKNOWN" and display_value not in card_details:
             card_details.append(display_value)
-    card_info = " ".join(card_details)
+    card_info = ", ".join(card_details) if card_details else "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
 
     country_code = data.get("country_code", "").upper()
@@ -336,7 +334,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🍀 VBV Status ➜ {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
         f"🌍 Country ➜ {get_country_display(data['country'], data['country_code'])}\n"
-        f"💳 Info ➜ {card_info}\n\n"
+        f"💳 Type ➜ {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"Apple Store ➜ {apple_store_status}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
