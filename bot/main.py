@@ -19,7 +19,6 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 bin_cache = {}
 
 # --- WORLD DATABASE ---
-# Structure: "CountryCode": {"Site Name": "URL"}
 WORLD_SITES = {
     "SA": {
         "Amazon.sa (3D)": "https://amazon.sa",
@@ -87,11 +86,16 @@ GLOBAL_SITES = {
 }
 
 def get_flag_emoji(country_code):
-    # Mapping common countries, otherwise return generic flag
-    flags = {
-        "BD": "🇧🇩", "SA": "🇸🇦", "US": "🇺🇸", "GB": "🇬🇧", "CA": "🇨🇦", "AU": "🇦🇺", "BR": "🇧🇷", "CN": "🇨🇳"
-    }
-    return flags.get(country_code, "🚩")
+    """
+    Converts a 2-letter ISO country code to a flag emoji.
+    Example: 'US' -> 🇺🇸
+    """
+    if not country_code or len(country_code) != 2:
+        return "🚩"
+    
+    # Regional Indicator Symbols start at U+1F1E6 ('A')
+    # The offset for the flag emoji is 127397
+    return "".join(chr(ord(c).upper() + 127397) for c in country_code)
 
 def get_random_status(seed, pos, neg):
     random.seed(seed)
@@ -101,12 +105,10 @@ def get_working_sites(data):
     country_code = data.get("country_code", "")
     sites_list = []
     
-    # 1. Country specific sites
     if country_code in WORLD_SITES:
         for name, url in WORLD_SITES[country_code].items():
             sites_list.append(f"🔹 <a href='{url}'>{name}</a>")
     
-    # 2. Global sites
     for name, url in GLOBAL_SITES.items():
         sites_list.append(f"🔹 <a href='{url}'>{name}</a>")
     
@@ -120,7 +122,6 @@ def bin_lookup(number):
         return {"error": "Invalid BIN format. Please enter 4 to 8 digits."}
     
     try:
-        # Real API call to binlist.net
         response = requests.get(f"https://lookup.binlist.net/{number}", timeout=10)
         if response.status_code == 429:
             return {"error": "API Rate limit reached. Please try again later."}
@@ -172,7 +173,6 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
 
-    # Apple Store check: Common countries with Apple Store (simplified list)
     apple_store_available = "✅ Available" if data["country_code"] in ["US", "GB", "CA", "AU", "DE", "FR", "CN", "JP", "KR", "IT", "ES"] else "❌ Not Available/Unknown"
 
     message = (
