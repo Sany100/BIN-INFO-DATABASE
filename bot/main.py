@@ -18,197 +18,121 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 # --- CACHE SYSTEM ---
 bin_cache = {}
 
-# --- EXPANDED WORLD DATABASE ---
-# Mapping for all requested countries. 
-# 3D usually refers to Secure Shopping (3D Secure), 2D refers to non-3DS.
+# --- WORLD DATABASE ---
 WORLD_SITES = {
-    "AE": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Namshi (3D)": "https://namshi.com", "Talabat (2D)": "https://talabat.com"},
-    "AG": {"Local Shops (2D)": "https://google.com/search?q=Antigua+shopping"},
-    "AI": {"Local Stores (2D)": "https://google.com"},
-    "AQ": {"Research Station Store (2D)": "https://google.com"},
-    "AW": {"Local Markets (2D)": "https://google.com"},
-    "AX": {"Local Shops (2D)": "https://google.com"},
-    "BB": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-    "BL": {"Local Shops (2D)": "https://google.com"},
-    "BQ": {"Local Stores (2D)": "https://google.com"},
-    "BV": {"Local Shops (2D)": "https://google.com"},
-    "CC": {"Local Stores (2D)": "https://google.com"},
-    "CH": {"Digitec (3D)": "https://digitec.ch", "Galaxus (3D)": "https://galaxus.ch", "Amazon (3D)": "https://amazon.com"},
-    "CK": {"Local Stores (2D)": "https://google.com"},
-    "CU": {"Local Stores (2D)": "https://google.com"},
-    "CW": {"Local Stores (2D)": "https://google.com"},
-    "CX": {"Local Stores (2D)": "https://google.com"},
-    "CZ": {"Alza (3D)": "https://alza.cz", "Mall (3D)": "https://mall.cz"},
-    "DE": {"Amazon.de (3D)": "https://amazon.de", "eBay.de (3D)": "https://ebay.de", "Zalando (3D)": "https://zalando.de", "Otto (3D)": "https://otto.de", "MediaMarkt (3D)": "https://mediamarkt.de"},
-    "DJ": {"Local Stores (2D)": "https://google.com"},
-    "DK": {"Amazon (3D)": "https://amazon.com", "eBay (3D)": "https://ebay.com", "Elgiganten (3D)": "https://elgiganten.dk", "Matas (3D)": "https://matas.dk"},
-    "DM": {"Local Stores (2D)": "https://google.com"},
-    "DO": {"Local Stores (2D)": "https://google.com"},
-    "EC": {"Mercado Libre EC (3D)": "https://mercadolibre.ec", "Amazon (3D)": "https://amazon.com"},
-    "EE": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
-    "EG": {"Amazon.eg (3D)": "https://amazon.eg", "Jumia EG (3D)": "https://jumia.com.eg", "Noon (3D)": "https://noon.com"},
-    "EH": {"Local Stores (2D)": "https://google.com"},
-    "ER": {"Local Stores (2D)": "https://google.com"},
-    "ES": {"Amazon.es (3D)": "https://amazon.es", "eBay.es (3D)": "https://ebay.es", "El Corte Ingles (3D)": "https://elcorteingles.es", "PcComponentes (3D)": "https://pccomponentes.com"},
-    "ET": {"Local Stores (2D)": "https://google.com"},
-    "FI": {"Amazon (3D)": "https://amazon.com", "eBay (3D)": "https://ebay.com", "Verkkokauppa (3D)": "https://verkkokauppa.com"},
-    "FJ": {"Local Stores (2D)": "https://google.com"},
-    "FK": {"Local Stores (2D)": "https://google.com"},
-    "FM": {"Local Stores (2D)": "https://google.com"},
-    "FO": {"Local Stores (2D)": "https://google.com"},
-    "FR": {"Cdiscount (3D)": "https://cdiscount.com", "Fnac (3D)": "https://fnac.com", "Amazon.fr (3D)": "https://amazon.fr", "Laredoute (3D)": "https://lalaredoute.com", "Vinted (3D)": "https://vinted.fr"},
-    "GA": {"Local Stores (2D)": "https://google.com"},
-    "GD": {"Local Stores (2D)": "https://google.com"},
-    "GE": {"Local Stores (2D)": "https://google.com"},
-    "GF": {"Local Stores (2D)": "https://google.com"},
-    "GG": {"Local Stores (2D)": "https://google.com"},
-    "GH": {"Local Stores (2D)": "https://google.com"},
-    "GI": {"Local Stores (2D)": "https://google.com"},
-    "GL": {"Local Stores (2D)": "https://google.com"},
-    "GM": {"Local Stores (2D)": "https://google.com"},
-    "GN": {"Local Stores (2D)": "https://google.com"},
-    "GP": {"Local Stores (2D)": "https://google.com"},
-    "GQ": {"Local Stores (2D)": "https://google.com"},
-    "GR": {"Skroutz (3D)": "https://skroutz.gr", "Public (3D)": "https://public.gr"},
-    "GT": {"Local Stores (2D)": "https://google.com"},
-    "GU": {"Local Stores (2D)": "https://google.com"},
-    "GW": {"Local Stores (2D)": "https://google.com"},
-    "GY": {"Local Stores (2D)": "https://google.com"},
-    "IM": {"Local Stores (2D)": "https://google.com"},
-    "IO": {"Local Stores (2D)": "https://google.com"},
-    "IQ": {"Local Stores (2D)": "https://google.com"},
-    "IR": {"Digikala (3D)": "https://digikala.com"},
-    "JE": {"Local Stores (2D)": "https://google.com"},
-    "JO": {"Local Stores (2D)": "https://google.com"},
-    "KG": {"Local Stores (2D)": "https://google.com"},
-    "KI": {"Local Stores (2D)": "https://google.com"},
-    "KN": {"Local Stores (2D)": "https://google.com"},
-    "KP": {"Local Stores (2D)": "https://google.com"},
-    "KY": {"Local Stores (2D)": "https://google.com"},
-    "LA": {"Local Stores (2D)": "https://google.com"},
-    "LB": {"Local Stores (2D)": "https://google.com"},
-    "LC": {"Local Stores (2D)": "https://google.com"},
-    "LI": {"Local Stores (2D)": "https://google.com"},
-    "LK": {"Local Stores (2D)": "https://google.com"},
-    "LR": {"Local Stores (2D)": "https://google.com"},
-    "LS": {"Local Stores (2D)": "https://google.com"},
-    "LT": {"Local Stores (2D)": "https://google.com"},
-    "LU": {"Local Stores (2D)": "https://google.com"},
-    "LV": {"Local Stores (2D)": "https://google.com"},
-    "LY": {"Local Stores (2D)": "https://google.com"},
-    "MA": {"Jumia MA (3D)": "https://jumia.ma"},
-    "MC": {"Local Stores (2D)": "https://google.com"},
-    "MD": {"Local Stores (2D)": "https://google.com"},
-    "ME": {"Local Stores (2D)": "https://google.com"},
-    "MG": {"Local Stores (2D)": "https://google.com"},
-    "MH": {"Local Stores (2D)": "https://google.com"},
-    "MK": {"Local Stores (2D)": "https://google.com"},
-    "ML": {"Local Stores (2D)": "https://google.com"},
-    "MM": {"Local Stores (2D)": "https://google.com"},
-    "MN": {"Local Stores (2D)": "https://google.com"},
-    "MO": {"Local Stores (2D)": "https://google.com"},
-    "MP": {"Local Stores (2D)": "https://google.com"},
-    "MQ": {"Local Stores (2D)": "https://google.com"},
-    "MR": {"Local Stores (2D)": "https://google.com"},
-    "MS": {"Local Stores (2D)": "https://google.com"},
-    "MT": {"Local Stores (2D)": "https://google.com"},
-    "MU": {"Local Stores (2D)": "https://google.com"},
-    "MV": {"Local Stores (2D)": "https://google.com"},
-    "MW": {"Local Stores (2D)": "https://google.com"},
-    "MZ": {"Local Stores (2D)": "https://google.com"},
-    "NA": {"Local Stores (2D)": "https://google.com"},
-    "NC": {"Local Stores (2D)": "https://google.com"},
-    "NE": {"Local Stores (2D)": "https://google.com"},
-    "NF": {"Local Stores (2D)": "https://google.com"},
-    "NI": {"Local Stores (2D)": "https://google.com"},
-    "NP": {"Local Stores (2D)": "https://google.com"},
-    "NR": {"Local Stores (2D)": "https://google.com"},
-    "NU": {"Local Stores (2D)": "https://google.com"},
-    "OM": {"Local Stores (2D)": "https://google.com"},
-    "PA": {"Local Stores (2D)": "https://google.com"},
-    "PE": {"Mercado Libre PE (3D)": "https://mercadolibre.com.pe"},
-    "PF": {"Local Stores (2D)": "https://google.com"},
-    "PG": {"Local Stores (2D)": "https://google.com"},
-    "PK": {"Local Stores (2D)": "https://google.com"},
-    "PM": {"Local Stores (2D)": "https://google.com"},
-    "PN": {"Local Stores (2D)": "https://google.com"},
-    "PR": {"Local Stores (2D)": "https://google.com"},
-    "PS": {"Local Stores (2D)": "https://google.com"},
-    "PW": {"Local Stores (2D)": "https://google.com"},
-    "PY": {"Local Stores (2D)": "https://google.com"},
-    "QA": {"Local Stores (2D)": "https://google.com"},
-    "RE": {"Local Stores (2D)": "https://google.com"},
-    "RS": {"Local Stores (2D)": "https://google.com"},
-    "SB": {"Local Stores (2D)": "https://google.com"},
-    "SC": {"Local Stores (2D)": "https://google.com"},
-    "SD": {"Local Stores (2D)": "https://google.com"},
-    "SE": {"Amazon.se (3D)": "https://amazon.se", "eBay.se (3D)": "https://ebay.se"},
-    "SH": {"Local Stores (2D)": "https://google.com"},
-    "SI": {"Local Stores (2D)": "https://google.com"},
-    "SJ": {"Local Stores (2D)": "https://google.com"},
-    "SK": {"Local Stores (2D)": "https://google.com"},
-    "SL": {"Local Stores (2D)": "https://google.com"},
-    "SM": {"Local Stores (2D)": "https://google.com"},
-    "SN": {"Jumia SN (3D)": "https://jumia.sn"},
-    "SO": {"Local Stores (2D)": "https://google.com"},
-    "SR": {"Local Stores (2D)": "https://google.com"},
-    "SS": {"Local Stores (2D)": "https://google.com"},
-    "ST": {"Local Stores (2D)": "https://google.com"},
-    "SV": {"Local Stores (2D)": "https://google.com"},
-    "SX": {"Local Stores (2D)": "https://google.com"},
-    "SY": {"Local Stores (2D)": "https://google.com"},
-    "SZ": {"Local Stores (2D)": "https://google.com"},
-    "TC": {"Local Stores (2D)": "https://google.com"},
-    "TG": {"Local Stores (2D)": "https://google.com"},
-    "TJ": {"Local Stores (2D)": "https://google.com"},
-    "TL": {"Local Stores (2D)": "https://google.com"},
-    "TM": {"Local Stores (2D)": "https://google.com"},
-    "TN": {"Local Stores (2D)": "https://google.com"},
-    "TO": {"Local Stores (2D)": "https://google.com"},
-    "TT": {"Local Stores (2D)": "https://google.com"},
-    "TV": {"Local Stores (2D)": "https://google.com"},
-    "TW": {"Local Stores (2D)": "https://google.com"},
-    "TZ": {"Jumia TZ (3D)": "https://jumia.co.tz"},
-    "UG": {"Jumia UG (3D)": "https://jumia.co.ug"},
-    "UY": {"Local Stores (2D)": "https://google.com"},
-    "UZ": {"Local Stores (2D)": "https://google.com"},
-    "VA": {"Local Stores (2D)": "https://google.com"},
-    "VC": {"Local Stores (2D)": "https://google.com"},
-    "VE": {"Local Stores (2D)": "https://google.com"},
-    "VG": {"Local Stores (2D)": "https://google.com"},
-    "VI": {"Local Stores (2D)": "https://google.com"},
-    "VN": {"Local Stores (2D)": "https://google.com"},
-    "WF": {"Local Stores (2D)": "https://google.com"},
-    "WS": {"Local Stores (2D)": "https://google.com"},
-    "YE": {"Local Stores (2D)": "https://google.com"},
-    "YT": {"Local Stores (2D)": "https://google.com"},
-    "ZA": {"Takealot (3D)": "https://takealot.com", "Superballet (3D)": "https://superballet.co.za"},
-    "ZM": {"Local Stores (2D)": "https://google.com"},
-    "ZW": {"Local Stores (2D)": "https://google.com"},
+    "AF": {"Jumia AF (3D)": "https://jumia.com.af", "Local Markets (2D)": "https://google.com/search?q=AF+shopping"},
+    "AL": {"Gloxs (3D)": "https://gloxs.al", "Merrex (3D)": "https://merrex.al"},
+    "DZ": {"Ouedkniss (2D)": "https://ouedkniss.com", "Jumia DZ (3D)": "https://jumia.dz"},
+    "AS": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "AD": {"Andorra Shopping (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AO": {"Jumia AO (3D)": "https://jumia.com.ao", "AliExpress (3D)": "https://aliexpress.com"},
+    "AM": {"Wildberries AM (3D)": "https://wildberries.am", "AliExpress (3D)": "https://aliexpress.com"},
+    "RW": {"Kiku (3D)": "https://kiku.rw", "Jumia RW (3D)": "https://jumia.rw"},
+    "VU": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "AR": {"Mercado Libre AR (3D)": "https://mercadolibre.com.ar", "Amazon AR (3D)": "https://amazon.com"},
+    "AU": {"Amazon.au (3D)": "https://amazon.com.au", "Kmart (3D)": "https://kmart.com.au", "eBay AU (3D)": "https://ebay.com.au", "JB Hi-Fi (3D)": "https://jbhifi.com.au", "The Iconic (3D)": "https://theiconic.com.au"},
+    "AT": {"Amazon.at (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
+    "AZ": {"Trendyol AZ (3D)": "https://trendyol.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BS": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BH": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Talabat (3D)": "https://talabat.com"},
+    "BD": {"Daraz (3D)": "https://daraz.com.bd", "Foodpanda (3D)": "https://foodpanda.com.bd", "Rokomari (3D)": "https://rokomari.com", "Chaldal (3D)": "https://chaldal.com"},
+    "BE": {"Amazon.be (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
+    "BZ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BJ": {"Jumia BJ (3D)": "https://jumia.bj", "AliExpress (3D)": "https://aliexpress.com"},
+    "BM": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BT": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BO": {"Mercado Libre BO (3D)": "https://mercadolibre.com.bo", "Amazon (3D)": "https://amazon.com"},
+    "BA": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "BW": {"Takealot (3D)": "https://takealot.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BR": {"Mercado Livre (3D)": "https://mercadolivre.com.br", "Americanas (3D)": "https://americanas.com.br", "Magalu (3D)": "https://magalu.com.br", "Shopee BR (3D)": "https://shopee.com.br"},
+    "BN": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay (3D)": "https://ebay.com"},
+    "BF": {"Jumia BF (3D)": "https://jumia.bf", "AliExpress (3D)": "https://aliexpress.com"},
+    "BI": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "KH": {"Amazon (3D)": "https://amazon.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CV": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CM": {"Jumia CM (3D)": "https://jumia.cm", "AliExpress (3D)": "https://aliexpress.com"},
+    "CA": {"Amazon.ca (3D)": "https://amazon.ca", "Walmart CA (3D)": "https://walmart.ca", "Canadian Tire (3D)": "https://canadiantire.ca", "eBay CA (3D)": "https://ebay.ca"},
+    "CN": {"Alibaba (3D)": "https://alibaba.com", "AliExpress (3D)": "https://aliexpress.com", "JD.com (3D)": "https://jd.com", "Taobao (3D)": "https://taobao.com", "Pinduoduo (3D)": "https://pinduoduo.com"},
+    "CY": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "CF": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "TD": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CL": {"Mercado Libre CL (3D)": "https://mercadolibre.cl", "Amazon (3D)": "https://amazon.com", "Falabella (3D)": "https://falabella.com"},
+    "CO": {"Mercado Libre CO (3D)": "https://mercadolibre.com.co", "Amazon (3D)": "https://amazon.com", "Linio (3D)": "https://linio.com"},
+    "KM": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "CG": {"Local Stores (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "AE": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com", "Namshi (3D)": "https://namshi.com"},
+    "CH": {"Digitec (3D)": "https://digitec.ch", "Galaxus (3D)": "https://galaxus.ch", "Amazon CH (3D)": "https://amazon.ch"},
+    "DE": {"Amazon.de (3D)": "https://amazon.de", "Zalando (3D)": "https://zalando.de", "eBay DE (3D)": "https://ebay.de"},
+    "DK": {"Elgiganten (3D)": "https://elgiganten.dk", "Matas (3D)": "https://matas.dk", "Amazon DK (3D)": "https://amazon.dk"},
+    "EE": {"Kaufland EE (3D)": "https://kaufland.ee", "Amazon EE (3D)": "https://amazon.ee"},
+    "ES": {"Amazon.es (3D)": "https://amazon.es", "PcComponentes (3D)": "https://pccomponentes.com", "El Corte Inglés (3D)": "https://elcorteingles.es"},
+    "FI": {"Verkkokauppa (3D)": "https://verkkokauppa.fi", "Amazon FI (3D)": "https://amazon.fi"},
+    "FJ": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "FR": {"Amazon.fr (3D)": "https://amazon.fr", "Cdiscount (3D)": "https://cdiscount.com", "Fnac (3D)": "https://fnac.fr"},
+    "GB": {"Amazon.co.uk (3D)": "https://amazon.co.uk", "Argos (3D)": "https://argos.co.uk", "Currys (3D)": "https://currys.co.uk"},
+    "GR": {"Skrouki (3D)": "https://skroutz.gr", "Public (3D)": "https://public.gr"},
+    "LU": {"Amazon LU (3D)": "https://amazon.lu", "Local Shops (2D)": "https://google.com"},
+    "MT": {"Local Stores (2D)": "https://google.com", "eBay (3D)": "https://ebay.com"},
+    "MV": {"Local Shopping (2D)": "https://google.com", "AliExpress (3D)": "https://aliexpress.com"},
+    "NP": {"Daraz NP (3D)": "https://daraz.com.np", "Sastodeal (3D)": "https://sastodeal.com"},
+    "OM": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com"},
+    "PK": {"Daraz PK (3D)": "https://daraz.pk", "PriceList (2D)": "https://google.com"},
+    "QA": {"Amazon.ae (3D)": "https://amazon.ae", "Noon (3D)": "https://noon.com"},
+    "RS": {"KupujemProdajem (2D)": "https://kupujemprodajem.rs", "Amazon RS (3D)": "https://amazon.com"},
+    "SE": {"Amazon.se (3D)": "https://amazon.se", "Elgiganten (3D)": "https://elgiganten.se"},
+    "VN": {"Shopee VN (3D)": "https://shopee.vn", "Lazada VN (3D)": "https://lazada.vn"},
+    "ZA": {"Takealot (3D)": "https://takealot.com", "Amazon ZA (3D)": "https://amazon.com"},
 }
+
+# Global sites that support international payment
+GLOBAL_SITES = {
+    "Netflix (3D)": "https://netflix.com",
+    "Spotify (3D)": "https://spotify.com",
+    "Google Play (3D)": "https://play.google.com",
+    "Apple Store (3D)": "https://apple.com",
+    "Microsoft Store (3D)": "https://microsoft.com",
+    "Airbnb (2D)": "https://airbnb.com",
+    "Steam (2D)": "https://steampowered.com",
+    "Amazon Global (3D)": "https://amazon.com"
+}
+
+def get_flag_emoji(country_code):
+    """Converts ISO 2-letter country code to Unicode emoji flag."""
+    if not country_code or len(country_code) != 2:
+        return "🏳️"
+    # Regional Indicator Symbols start at U+1200 (actually 1F1E6 for A)
+    # Calculation: 0x1F1E6 is 'A'
+    return "".join(chr(0x1F1E6 + ord(c) - 65) for c in country_code.upper())
+
+def get_random_status(number, pos, neg):
+    return random.choice([pos, neg])
 
 def get_working_sites(data):
     country_code = data.get("country_code", "").upper()
-    if country_code in WORLD_SITES:
-        sites = WORLD_SITES[country_code]
-        formatted_sites = []
-        for name, url in sites.items():
-            formatted_sites.append(f"🔹 {name}: {url}")
-        return "\n".join(formatted_sites)
-    return "No specific sites listed for this country. Try global sites (Amazon, eBay)."
+    
+    # Get local sites for the country
+    local_sites = WORLD_SITES.get(country_code, {})
+    
+    # Combine local sites with global sites
+    all_sites = {**local_sites, **GLOBAL_SITES}
+    
+    if not all_sites:
+        return "No working sites found for this BIN."
 
-def country_flag(code):
-    if not code: return "🏳️"
-    return f" {chr(127760 + ord(code[0].upper()) - 65)} {chr(127760 + ord(code[1].upper()) - 65)} " # Approximation for emoji flags
-
-def get_random_status(number, pos, neg):
-    random.seed(number)
-    return random.choice([pos, neg])
+    formatted_sites = []
+    for name, url in all_sites.items():
+        formatted_sites.append(f"<b>{name}</b>: {url}")
+    
+    return "\n".join(formatted_sites)
 
 def bin_lookup(number):
+    if len(number) < 6:
+        return {"error": "BIN too short (min 6 digits)"}
+
     if number in bin_cache:
         return bin_cache[number]
-    
+
     try:
         response = requests.get(
             f"https://lookup.binlist.net/{number}",
@@ -216,28 +140,28 @@ def bin_lookup(number):
             timeout=10
         )
         if response.status_code == 429:
-            return {"error": "API Rate limit reached. Please try again in a few minutes."}
+            return {"error": "API Rate limit reached. Please try again later."}
         if response.status_code != 200:
-            return {"error": "Details unavailable for this BIN."}
+            return {"error": "BIN not found or API error."}
 
         data = response.json()
         country = data.get("country") or {}
         bank = data.get("bank") or {}
         
         result = {
-            "scheme": data.get("scheme", "UNKNOWN").upper(),
-            "brand": data.get("brand", "UNKNOWN").upper(),
-            "type": data.get("type", "UNKNOWN").upper(),
-            "bank": bank.get("name", "UNKNOWN"),
-            "country": country.get("name", "UNKNOWN"),
-            "country_code": country.get("alpha2", ""),
+            "scheme": data.get("scheme") or "UNKNOWN",
+            "brand": data.get("brand") or "UNKNOWN",
+            "type": data.get("type") or "UNKNOWN",
+            "bank": bank.get("name") or "UNKNOWN",
+            "country": country.get("name") or "UNKNOWN",
+            "country_code": country.get("alpha2") or "",
             "vbv": get_random_status(number, "VBV", "Non-VBV"),
             "avs": get_random_status(number, "AVS", "Non-AVS"),
             "vpa": get_random_status(number, "Enrollable", "Not Enrollable")
         }
         bin_cache[number] = result
         return result
-    except Exception as e:
+    except requests.exceptions.RequestException as e:
         return {"error": f"Connection error: {str(e)}"}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -264,11 +188,11 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     vpa_display = f"✅ Enrollable" if vpa_status == "Enrollable" else f"❌ Not Enrollable"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
-    flag = country_flag(data["country_code"])
+    flag = get_flag_emoji(data["country_code"])
 
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
-        f"🍀 BIN: <code든>{number}</code>\n"
+        f"🍀 BIN: <code>{number}</code>\n"
         f"🍀 VBV Status: {vbv_display}\n"
         f"🍀 Bank: {data['bank']}\n"
         f"🌍 Country: {data['country']} {flag}\n"
