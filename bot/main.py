@@ -131,88 +131,103 @@ def get_working_sites(data):
 def bin_lookup(number):
     number = str(number).strip()
 
-    if not re.fullmatch(r"\d{6,8}", number):
+    if not re.fullmatch(r"\\d{6,8}", number):
         return {"error": "Enter a valid 6-8 digit BIN/IIN."}
 
-    # Return cached results without making another API request.
     if number in bin_cache:
         return bin_cache[number]
 
-    url = f"https://lookup.binlist.net/{number}"
+    # Use independent data providers. The previous provider (binlist.net)
+    # has a very restrictive public limit, so it is no longer the only source.
+    providers = [
+        ("cardbincheck", f"https://cardbincheck.com/api/bin/{number}"),
+        ("binlist.io", f"https://binlist.io/lookup/{number}/"),
+    ]
 
-    for attempt in range(3):
+    rate_limited = False
+    last_error = None
+
+    for provider, url in providers:
         try:
             response = requests.get(
                 url,
                 headers={
-                    "Accept-Version": "3",
                     "Accept": "application/json",
-                    "User-Agent": "SANY-BIN-INFO-BOT/1.0"
+                    "User-Agent": "SANY-BIN-INFO-BOT/1.1"
                 },
-                timeout=15
+                timeout=12
             )
 
             if response.status_code == 429:
-                retry_after = response.headers.get("Retry-After")
-                try:
-                    wait_time = float(retry_after)
-                except (TypeError, ValueError):
-                    wait_time = 2 ** (attempt + 1)
-
-                if attempt < 2:
-                    time.sleep(min(max(wait_time, 1), 60))
-                    continue
-
-                return {
-                    "error": "API rate limit reached after retries. Please wait and try again."
-                }
-
-            if response.status_code == 404:
-                return {"error": "BIN not found in the database."}
-
-            if response.status_code >= 500 and attempt < 2:
-                time.sleep(2 ** (attempt + 1))
+                rate_limited = True
+                continue
+            if response.status_code in (400, 404):
+                continue
+            if response.status_code != 200:
+                last_error = f"{provider} returned HTTP {response.status_code}"
                 continue
 
-            if response.status_code != 200:
-                return {"error": f"BIN API error (HTTP {response.status_code})."}
+            payload = response.json()
 
-            data = response.json()
-            country = data.get("country") or {}
-            bank = data.get("bank") or {}
+            if provider == "cardbincheck":
+                if payload.get("success") is not True:
+                    continue
+                info = payload.get("data") or {}
+                country_code = (info.get("country_code") or "").upper()
+                result = {
+                    "scheme": info.get("scheme") or "",
+                    "brand": info.get("segment") or "",
+                    "type": info.get("funding") or "",
+                    "bank": info.get("issuer") or "",
+                    "country": info.get("country_name") or "",
+                    "country_code": country_code,
+                }
+            else:
+                if payload.get("success") is not True:
+                    continue
+                country = payload.get("country") or {}
+                bank = payload.get("bank") or {}
+                result = {
+                    "scheme": payload.get("scheme") or "",
+                    "brand": payload.get("category") or "",
+                    "type": payload.get("type") or "",
+                    "bank": bank.get("name") or "",
+                    "country": country.get("name") or "",
+                    "country_code": (country.get("alpha2") or "").upper(),
+                }
 
-            result = {
-                "scheme": data.get("scheme") or "UNKNOWN",
-                "brand": data.get("brand") or "UNKNOWN",
-                "type": data.get("type") or "UNKNOWN",
-                "bank": bank.get("name") or "UNKNOWN",
-                "country": country.get("name") or "UNKNOWN",
-                "country_code": country.get("alpha2") or "",
-                # Binlist does not verify VBV, AVS, or enrollment status.
-                "vbv": "Not provided by BIN API",
-                "avs": "Not provided by BIN API",
-                "vpa": "Not provided by BIN API"
-            }
+            # Reject empty/unsuccessful responses instead of caching UNKNOWN data.
+            if not any(result.get(k) for k in ("scheme", "type", "bank", "country")):
+                continue
+
+            for key in ("scheme", "brand", "type", "bank", "country"):
+                result[key] = result.get(key) or "Not available"
+
+            # BIN databases do not verify cardholder authentication or security status.
+            result.update({
+                "vbv": "Not verifiable from BIN",
+                "avs": "Not verifiable from BIN",
+                "vpa": "Not verifiable from BIN"
+            })
 
             bin_cache[number] = result
             return result
 
-        except requests.exceptions.Timeout:
-            if attempt < 2:
-                time.sleep(2 ** (attempt + 1))
-                continue
-            return {"error": "BIN API timed out. Please try again later."}
-
-        except requests.exceptions.RequestException:
-            if attempt < 2:
-                time.sleep(2 ** (attempt + 1))
-                continue
-            return {"error": "Connection failed. Please try again later."}
-
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
+            last_error = str(exc)
+            continue
+        except requests.exceptions.RequestException as exc:
+            last_error = str(exc)
+            continue
         except ValueError:
-            return {"error": "Invalid response received from BIN API."}
+            last_error = f"{provider} returned invalid JSON"
+            continue
 
-    return {"error": "Unable to retrieve BIN information."}
+    if rate_limited:
+        return {"error": "All available BIN databases are rate-limited. Please wait and try again."}
+    if last_error:
+        return {"error": "BIN databases could not be reached. Please try again later."}
+    return {"error": "BIN not found in the available databases. Try the first 6 digits."}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
@@ -231,11 +246,11 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
-    vbv_display = "ℹ️ Not provided by BIN API"
+    vbv_display = "ℹ️ Not verifiable from BIN"
     avs_status = data.get("avs", "Not provided by BIN API")
-    avs_display = "ℹ️ Not provided by BIN API"
+    avs_display = "ℹ️ Not verifiable from BIN"
     vpa_status = data.get("vpa", "Not provided by BIN API")
-    vpa_display = "ℹ️ Not provided by BIN API"
+    vpa_display = "ℹ️ Not verifiable from BIN"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
@@ -243,12 +258,12 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN: <code>{number}</code>\n"
-        f"🍀 VBV Status: {vbv_display}\n"
+        f"🍀 VBV Status: ℹ️ Not verifiable from BIN\n"
         f"🍀 Bank: {data['bank']}\n"
         f"🌍 Country: {data['country']} {flag}\n"
         f"💳 Type: {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f" VPA Status : {vpa_display}\n"
+        f" VPA Status : ℹ️ Not verifiable from BIN\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
     )
