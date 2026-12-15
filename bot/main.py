@@ -154,7 +154,7 @@ def _fetch_bin_provider(provider, number):
         if provider == "cardbincheck":
             url = f"https://cardbincheck.com/api/bin/{number}"
         elif provider == "binlist.io":
-            url = f"https://binlist.net/{number}"
+            url = f"https://binlist.io/lookup/{number}/"
         elif provider == "binlist.net":
             url = f"https://lookup.binlist.net/{number}"
         else:
