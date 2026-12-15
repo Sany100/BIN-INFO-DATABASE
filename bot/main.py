@@ -182,6 +182,7 @@ def _fetch_bin_provider(provider, number):
             "scheme": result.get("scheme") or result.get("card_scheme"),
             "brand": result.get("brand") or result.get("card_brand"),
             "type": result.get("card_type") or result.get("type"),
+            "level": result.get("level") or result.get("card_level") or result.get("card_category") or (result.get("product", {}).get("name") if isinstance(result.get("product"), dict) else result.get("product")),
             "bank": (result.get("bank_name") or result.get("bank") or {}).get("name") if isinstance((result.get("bank_name") or result.get("bank")), dict) else (result.get("bank_name") or result.get("bank")),
             "country": result.get("country", {}).get("name") if isinstance(result.get("country"), dict) else result.get("country"),
             "country_code": ((result.get("country", {}).get("alpha2") or result.get("country", {}).get("code")) if isinstance(result.get("country"), dict) else None) or result.get("country_code") or result.get("countryCode"),
@@ -193,7 +194,7 @@ def _fetch_bin_provider(provider, number):
 def _merge_provider_results(records):
     merged = {}
     conflicts = []
-    for field in ("scheme", "brand", "type", "bank", "country", "country_code"):
+    for field in ("scheme", "brand", "type", "level", "bank", "country", "country_code"):
         values = {}
         for provider, record in records:
             value = record.get(field)
@@ -264,7 +265,7 @@ def bin_lookup(number):
         result["vbv"] = random.choice(["VBV", "NON-VBV"])
     # --- VBV LOGIC END ---
 
-    for key in ("scheme", "brand", "type", "bank", "country", "country_code"):
+    for key in ("scheme", "brand", "type", "level", "bank", "country", "country_code"):
         result[key] = result.get(key) or "UNKNOWN"
 
     bin_cache[number] = result
@@ -296,7 +297,10 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     else:
         vbv_display = f"❓ {vbv_status} ❓"
     
-    card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
+    scheme_display = str(data.get("scheme", "UNKNOWN")).upper()
+    brand_display = str(data.get("brand", "UNKNOWN")).upper()
+    type_display = str(data.get("type", "UNKNOWN")).upper()
+    level_display = str(data.get("level", "UNKNOWN")).upper()
     flag = get_flag_emoji(data["country_code"])
 
     country_code = data.get("country_code", "").upper()
@@ -308,7 +312,10 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         f"🍀 VBV Status ➜ {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
         f"🌍 Country ➜ {get_country_display(data['country'], data['country_code'])}\n"
-        f"💳 Type ➜ {card_info}\n\n"
+        f"💳 Scheme ➜ {scheme_display}\n"
+        f"🏷️ Brand ➜ {brand_display}\n"
+        f"💳 Card Type ➜ {type_display}\n"
+        f"⭐ Card Level ➜ {level_display}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"Apple Store ➜ {apple_store_status}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
