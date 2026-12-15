@@ -312,7 +312,7 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN ➜ <code>{number}</code>\n"
-        f"🍀 VBV Status ➜ Not verifiable from BIN\n"
+        f"🍀 VBV Status ➜ VBV Status: {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
         f"🌍 Country ➜ {data['country']} {flag}\n"
         f"💳 Type ➜ {card_info}\n\n"
