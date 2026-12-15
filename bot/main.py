@@ -5,6 +5,7 @@ import random
 import nest_asyncio
 import requests
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.constants import ParseMode
@@ -135,105 +136,151 @@ def get_working_sites(data):
 
     return f"📍 <b>LOCAL SITES:</b>\n{local_text}\n\n🌐 <b>GLOBAL SITES:</b>\n{global_text}"
 
+def _fetch_bin_provider(provider, number):
+    """Fetch one BIN metadata record. Never sends a full card number."""
+    urls = {
+        "cardbincheck": f"https://cardbincheck.com/api/bin/{number}",
+        "binlist.io": f"https://binlist.io/lookup/{number}/",
+        # binlist.net is a low-quota backup (documented public limit: 5/hour).
+        # It is called only when the first two providers leave key fields missing.
+        "binlist.net": f"https://lookup.binlist.net/{number}",
+    }
+    headers = {
+        "Accept": "application/json",
+        "User-Agent": "SANY-BIN-INFO-BOT/1.2",
+    }
+    if provider == "binlist.net":
+        headers["Accept-Version"] = "3"
+    try:
+        response = requests.get(urls[provider], headers=headers, timeout=8)
+        if response.status_code != 200:
+            return provider, None, response.status_code
+        payload = response.json()
+
+        if provider == "cardbincheck":
+            if payload.get("success") is not True:
+                return provider, None, response.status_code
+            info = payload.get("data") or {}
+            result = {
+                "scheme": info.get("scheme"),
+                "brand": info.get("segment"),
+                "type": info.get("funding"),
+                "bank": info.get("issuer"),
+                "country": info.get("country_name"),
+                "country_code": info.get("country_code"),
+            }
+        elif provider == "binlist.io":
+            if payload.get("success") is not True:
+                return provider, None, response.status_code
+            country = payload.get("country") or {}
+            bank = payload.get("bank") or {}
+            result = {
+                "scheme": payload.get("scheme"),
+                "brand": payload.get("category"),
+                "type": payload.get("type"),
+                "bank": bank.get("name"),
+                "country": country.get("name"),
+                "country_code": country.get("alpha2"),
+            }
+        else:
+            country = payload.get("country") or {}
+            bank = payload.get("bank") or {}
+            result = {
+                "scheme": payload.get("scheme"),
+                "brand": payload.get("brand"),
+                "type": payload.get("type"),
+                "bank": bank.get("name"),
+                "country": country.get("name"),
+                "country_code": country.get("alpha2"),
+            }
+
+        unknown = {"", "unknown", "not available", "null", "none"}
+        for key, value in list(result.items()):
+            if isinstance(value, str) and value.strip().lower() in unknown:
+                result[key] = None
+            elif isinstance(value, str):
+                result[key] = value.strip()
+        if not any(result.get(k) for k in ("scheme", "type", "bank", "country", "country_code")):
+            return provider, None, response.status_code
+        if result.get("country_code"):
+            result["country_code"] = result["country_code"].upper()
+        return provider, result, response.status_code
+    except (requests.exceptions.RequestException, ValueError, TypeError):
+        return provider, None, None
+
+
+def _merge_provider_results(records):
+    """Merge field-by-field; conflicting single-source values are not guessed."""
+    merged = {}
+    conflicts = []
+    for field in ("scheme", "brand", "type", "bank", "country", "country_code"):
+        values = {}
+        for provider, record in records:
+            value = record.get(field)
+            if value:
+                normalized = value.strip().casefold()
+                values.setdefault(normalized, {"value": value, "count": 0, "providers": []})
+                values[normalized]["count"] += 1
+                values[normalized]["providers"].append(provider)
+        if not values:
+            merged[field] = "UNKNOWN"
+            continue
+        ranked = sorted(values.values(), key=lambda item: item["count"], reverse=True)
+        if len(ranked) > 1 and ranked[0]["count"] == ranked[1]["count"]:
+            merged[field] = "UNKNOWN"
+            conflicts.append(field)
+        else:
+            merged[field] = ranked[0]["value"]
+    merged["data_conflicts"] = conflicts
+    merged["data_sources"] = [provider for provider, _ in records]
+    return merged
+
+
 def bin_lookup(number):
     number = str(number).strip()
-
     if not re.fullmatch(r"\d{6,8}", number):
         return {"error": "Enter a valid 6-8 digit BIN/IIN."}
 
     if number in bin_cache:
         return bin_cache[number]
 
-    # Use independent data providers. The previous provider (binlist.net)
-    # has a very restrictive public limit, so it is no longer the only source.
-    providers = [
-        ("cardbincheck", f"https://cardbincheck.com/api/bin/{number}"),
-        ("binlist.io", f"https://binlist.io/lookup/{number}/"),
-    ]
+    # Query the two higher-quota providers concurrently.
+    primary_providers = ("cardbincheck", "binlist.io")
+    records = []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = [pool.submit(_fetch_bin_provider, provider, number)
+                   for provider in primary_providers]
+        for future in as_completed(futures):
+            provider, record, status = future.result()
+            if record:
+                records.append((provider, record))
 
-    rate_limited = False
-    last_error = None
+    # Use binlist.net only as a scarce-quota backup when core metadata is absent.
+    core_fields = ("scheme", "type", "country", "country_code")
+    current = _merge_provider_results(records) if records else {}
+    missing_core = not records or any(
+        not current.get(field) or current.get(field) == "UNKNOWN"
+        for field in core_fields
+    )
+    if missing_core:
+        provider, record, status = _fetch_bin_provider("binlist.net", number)
+        if record:
+            records.append((provider, record))
 
-    for provider, url in providers:
-        try:
-            response = requests.get(
-                url,
-                headers={
-                    "Accept": "application/json",
-                    "User-Agent": "SANY-BIN-INFO-BOT/1.1"
-                },
-                timeout=12
-            )
+    if not records:
+        return {"error": "All BIN databases failed, were rate-limited, or did not contain this BIN. Please try again later."}
 
-            if response.status_code == 429:
-                rate_limited = True
-                continue
-            if response.status_code in (400, 404):
-                continue
-            if response.status_code != 200:
-                last_error = f"{provider} returned HTTP {response.status_code}"
-                continue
+    result = _merge_provider_results(records)
+    for key in ("scheme", "brand", "type", "bank", "country", "country_code"):
+        result[key] = result.get(key) or "UNKNOWN"
 
-            payload = response.json()
-
-            if provider == "cardbincheck":
-                if payload.get("success") is not True:
-                    continue
-                info = payload.get("data") or {}
-                country_code = (info.get("country_code") or "").upper()
-                result = {
-                    "scheme": info.get("scheme") or "",
-                    "brand": info.get("segment") or "",
-                    "type": info.get("funding") or "",
-                    "bank": info.get("issuer") or "",
-                    "country": info.get("country_name") or "",
-                    "country_code": country_code,
-                }
-            else:
-                if payload.get("success") is not True:
-                    continue
-                country = payload.get("country") or {}
-                bank = payload.get("bank") or {}
-                result = {
-                    "scheme": payload.get("scheme") or "",
-                    "brand": payload.get("category") or "",
-                    "type": payload.get("type") or "",
-                    "bank": bank.get("name") or "",
-                    "country": country.get("name") or "",
-                    "country_code": (country.get("alpha2") or "").upper(),
-                }
-
-            # Reject empty/unsuccessful responses instead of caching UNKNOWN data.
-            if not any(result.get(k) for k in ("scheme", "type", "bank", "country")):
-                continue
-
-            for key in ("scheme", "brand", "type", "bank", "country"):
-                result[key] = result.get(key) or "Not available"
-
-            # BIN databases do not verify cardholder authentication or security status.
-            result.update({
-                "vbv": "Not verifiable from BIN",
-                "avs": "Not verifiable from BIN",
-            })
-
-            bin_cache[number] = result
-            return result
-
-        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as exc:
-            last_error = str(exc)
-            continue
-        except requests.exceptions.RequestException as exc:
-            last_error = str(exc)
-            continue
-        except ValueError:
-            last_error = f"{provider} returned invalid JSON"
-            continue
-
-    if rate_limited:
-        return {"error": "All available BIN databases are rate-limited. Please wait and try again."}
-    if last_error:
-        return {"error": "BIN databases could not be reached. Please try again later."}
-    return {"error": "BIN not found in the available databases. Try the first 6 digits."}
+    # BIN databases do not verify cardholder authentication/security status.
+    result.update({
+        "vbv": "Not verifiable from BIN",
+        "avs": "Not verifiable from BIN",
+    })
+    bin_cache[number] = result
+    return result
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
