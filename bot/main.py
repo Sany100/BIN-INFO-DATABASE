@@ -131,7 +131,7 @@ def get_working_sites(data):
 def bin_lookup(number):
     number = str(number).strip()
 
-    if not re.fullmatch(r"\\d{6,8}", number):
+    if not re.fullmatch(r"\d{6,8}", number):
         return {"error": "Enter a valid 6-8 digit BIN/IIN."}
 
     if number in bin_cache:
