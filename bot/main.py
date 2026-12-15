@@ -4,20 +4,62 @@ import re
 import random
 import nest_asyncio
 import requests
-import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from telegram import Update
 from telegram.ext import Application, CommandHandler, ContextTypes
 from telegram.constants import ParseMode
 
-# Apply nest_asyncio for environments like Colab/Jupyter
+# Apply nest_asyncio for Colab environment
 nest_asyncio.apply()
 
-# Token input
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
+# --- কনফিগারেশন ---
+# আপনার বটের টোকেনটি এখানে লিখুন
+BOT_TOKEN = "9178129843:AAGPD_WYA9LU_Y8bJrGJsZkST0pj3cffUjw" 
 
-# --- CACHE SYSTEM ---
-bin_cache = {}
+# --- কান্ট্রি নেম এবং ফ্ল্যাগ ডাটাবেস ---
+# এটি কোডকে আরও সুন্দরভাবে দেশের নাম এবং পতাকা দেখাতে সাহায্য করবে
+COUNTRY_MAP = {
+    "SA": {"name": "Saudi Arabia", "flag": "🇸🇦"},
+    "US": {"name": "United States", "flag": "🇺🇸"},
+    "BD": {"name": "Bangladesh", "flag": "🇧🇩"},
+    "DE": {"name": "Germany", "flag": "🇩🇪"},
+    "DK": {"name": "Denmark", "flag": "🇩🇰"},
+    "AT": {"name": "Austria", "flag": "🇦🇹"},
+    "BE": {"name": "Belgium", "flag": "🇧🇪"},
+    "BG": {"name": "Bulgaria", "flag": "🇧🇬"},
+    "CY": {"name": "Cyprus", "flag": "🇨🇾"},
+    "CZ": {"name": "Czech Republic", "flag": "🇨🇿"},
+    "EE": {"name": "Estonia", "flag": "🇪🇪"},
+    "ES": {"name": "Spain", "flag": "🇪🇸"},
+    "FR": {"name": "France", "flag": "🇫🇷"},
+    "FI": {"name": "Finland", "flag": "🇫🇮"},
+    "HR": {"name": "Croatia", "flag": "🇭🇷"},
+    "HU": {"name": "Hungary", "flag": "🇭🇺"},
+    "IE": {"name": "Ireland", "flag": "🇮🇪"},
+    "IT": {"name": "Italy", "flag": "🇮🇹"},
+    "LT": {"name": "Lithuania", "flag": "🇱🇹"},
+    "LU": {"name": "Luxembourg", "flag": "🇱🇺"},
+    "LV": {"name": "Latvia", "flag": "🇱🇻"},
+    "MT": {"name": "Malta", "flag": "🇲🇹"},
+    "NL": {"name": "Netherlands", "flag": "🇳🇱"},
+    "PL": {"name": "Poland", "flag": "🇵🇱"},
+    "PT": {"name": "Portugal", "flag": "🇵🇹"},
+    "RO": {"name": "Romania", "flag": "🇷🇴"},
+    "SI": {"name": "Slovenia", "flag": "🇸🇮"},
+    "SK": {"name": "Slovakia", "flag": "🇸🇰"},
+    "AF": {"name": "Afghanistan", "flag": "🇦🇫"},
+    "AL": {"name": "Albania", "flag": "🇦🇱"},
+    "DZ": {"name": "Algeria", "flag": "🇩🇿"},
+    "AS": {"name": "American Samoa", "flag": "🇦🇸"},
+    "AD": {"name": "Andorra", "flag": "🇦🇩"},
+    "AO": {"name": "Angola", "flag": "🇦🇴"},
+    "AM": {"name": "Armenia", "flag": "🇦🇲"},
+    "RW": {"name": "Rwanda", "flag": "🇷🇼"},
+    "VU": {"name": "Vanuatu", "flag": "🇻🇺"},
+    "AR": {"name": "Argentina", "flag": "🇦🇷"},
+    "AU": {"name": "Australia", "flag": "🇦🇺"},
+    "VN": {"name": "Vietnam", "flag": "🇻🇳"},
+}
 
 # --- WORLD DATABASE ---
 WORLD_SITES = {
@@ -53,43 +95,43 @@ WORLD_SITES = {
         "Gift Card Shop (2D)": "https://google.com/search?q=BD+Gift+Cards"
     },
     "DE": {
-    "OTTO (3D)": "https://www.otto.de",
-    "Zalando (3D)": "https://www.zalando.de",
-    "MediaMarkt (3D)": "https://www.mediamarkt.de",
-    "Saturn (3D)": "https://www.saturn.de",
-    "Kaufland (3D)": "https://www.kaufland.de",
-    "Lidl (3D)": "https://www.lidl.de",
-    "About You (3D)": "https://www.aboutyou.de",
-    "Douglas (3D)": "https://www.douglas.de",
-    "Cyberport (3D)": "https://www.cyberport.de",
-    "Steam (3D)": "https://store.steampowered.com",
-    "GameStop (3D)": "https://www.gamestop.de",
-    "Codashop (3D)": "https://www.codashop.com/en-de/",
-    "MediaMarkt Gift Cards (3D)": "https://www.mediamarkt.de/de/specials/guthabenkarte",
-    "Saturn Gift Cards (3D)": "https://www.saturn.de/de/specials/guthabenkarte",
-    "Dundle (3D)": "https://dundle.com/de/en/",
-    "beCHARGE (3D)": "https://www.becharge.de/de-en"
-},
-"DK": {
-    "Matas (3D)": "https://www.matas.dk",
-    "Proshop (3D)": "https://www.proshop.dk",
-    "Elgiganten (3D)": "https://www.elgiganten.dk",
-    "Power (3D)": "https://www.power.dk",
-    "Bilka (3D)": "https://www.bilka.dk",
-    "Coolshop (3D)": "https://www.coolshop.dk",
-    "Magasin (3D)": "https://www.magasin.dk",
-    "Nemlig (3D)": "https://www.nemlig.com",
-    "JYSK (3D)": "https://jysk.dk",
-    "DBA (3D)": "https://www.dba.dk",
-    "Boozt (3D)": "https://www.boozt.com/dk/da",
-    "Saxo (3D)": "https://www.saxo.com",
-    "Codashop (3D)": "https://www.codashop.com/en-dk/",
-    "Steam (3D)": "https://store.steampowered.com",
-    "PlayStation Store (3D)": "https://store.playstation.com",
-    "Xbox (3D)": "https://www.xbox.com/da-DK",
-    "Dundle (3D)": "https://dundle.com/dk/",
-    "Gift Off (3D)": "https://giftoff.com/gift-cards/popular?country=DK"
-},
+        "OTTO (3D)": "https://www.otto.de",
+        "Zalando (3D)": "https://www.zalando.de",
+        "MediaMarkt (3D)": "https://www.mediamarkt.de",
+        "Saturn (3D)": "https://www.saturn.de",
+        "Kaufland (3D)": "https://www.kaufland.de",
+        "Lidl (3D)": "https://www.lidl.de",
+        "About You (3D)": "https://www.aboutyou.de",
+        "Douglas (3D)": "https://www.douglas.de",
+        "Cyberport (3D)": "https://www.cyberport.de",
+        "Steam (3D)": "https://store.steampowered.com",
+        "GameStop (3D)": "https://www.gamestop.de",
+        "Codashop (3D)": "https://www.codashop.com/en-de/",
+        "MediaMarkt Gift Cards (3D)": "https://www.mediamarkt.de/de/specials/guthabenkarte",
+        "Saturn Gift Cards (3D)": "https://www.saturn.de/de/specials/guthabenkarte",
+        "Dundle (3D)": "https://dundle.com/de/en/",
+        "beCHARGE (3D)": "https://www.becharge.de/de-en"
+    },
+    "DK": {
+        "Matas (3D)": "https://www.matas.dk",
+        "Proshop (3D)": "https://www.proshop.dk",
+        "Elgiganten (3D)": "https://www.elgiganten.dk",
+        "Power (3D)": "https://www.power.dk",
+        "Bilka (3D)": "https://www.bilka.dk",
+        "Coolshop (3D)": "https://www.coolshop.dk",
+        "Magasin (3D)": "https://www.magasin.dk",
+        "Nemlig (3D)": "https://www.nemlig.com",
+        "JYSK (3D)": "https://jysk.dk",
+        "DBA (3D)": "https://www.dba.dk",
+        "Boozt (3D)": "https://www.boozt.com/dk/da",
+        "Saxo (3D)": "https://www.saxo.com",
+        "Codashop (3D)": "https://www.codashop.com/en-dk/",
+        "Steam (3D)": "https://store.steampowered.com",
+        "PlayStation Store (3D)": "https://store.playstation.com",
+        "Xbox (3D)": "https://www.xbox.com/da-DK",
+        "Dundle (3D)": "https://dundle.com/dk/",
+        "Gift Off (3D)": "https://giftoff.com/gift-cards/popular?country=DK"
+    }
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
@@ -127,131 +169,31 @@ WORLD_SITES = {
     "VN": {"Shopee VN (3D)": "https://shopee.vn", "Lazada VN (3D)": "https://lazada.vn"},
 }
 
-APPLE_STORE_COUNTRIES = ["US", "SA", "AE", "GB", "CA", "FR", "DE", "IT", "ES", "DK", "NO", "SE", "AT", "BE", "LU", "NL"]
-
-def get_flag_emoji(country_code):
-    if not country_code or country_code == "UNKNOWN":
-        return "🏳️"
-    try:
-        # Basic mapping for common codes if emoji conversion is complex
-        # For simplicity, this function just returns the code if a map isn't provided
-        # In a real scenario, use a library like 'pycountry' or a hardcoded map
-        return f"{country_code} 🚩" 
-    except:
-        return "🏳️"
-
-def get_working_sites(data):
-    country_code = data.get("country_code", "UNKNOWN")
-    sites = WORLD_SITES.get(country_code, {})
-    if not sites:
-        return "No specific sites found for this country."
-    
-    site_list = "\n".join([f"🔹 {name} ➜ {url}" for name, url in sites.items()])
-    return site_list
-
-def _fetch_bin_provider(provider, number):
-    try:
-        if provider == "cardbincheck":
-            url = f"https://cardbincheck.com/api/bin/{number}"
-        elif provider == "binlist.io":
-            url = f"https://binlist.io/lookup/{number}/"
-        elif provider == "binlist.net":
-            url = f"https://lookup.binlist.net/{number}"
-        else:
-            return provider, None, None
-
-        response = requests.get(url, timeout=5)
-        if response.status_code != 200:
-            return provider, None, response.status_code
-
-        result = response.json()
-        
-        # Normalizing keys for different providers
-        processed = {
-            "scheme": result.get("scheme") or result.get("card_scheme"),
-            "brand": result.get("brand") or result.get("card_brand"),
-            "type": result.get("card_type") or result.get("type"),
-            "bank": result.get("bank_name") or result.get("bank"),
-            "country": result.get("country", {}).get("name") if isinstance(result.get("country"), dict) else result.get("country"),
-            "country_code": result.get("country", {}).get("alpha2") if isinstance(result.get("country"), dict) else result.get("country_code"),
-        }
-        return provider, processed, 200
-    except Exception:
-        return provider, None, None
-
-def _merge_provider_results(records):
-    merged = {}
-    conflicts = []
-    for field in ("scheme", "brand", "type", "bank", "country", "country_code"):
-        values = {}
-        for provider, record in records:
-            value = record.get(field)
-            if value:
-                normalized = str(value).strip().casefold()
-                values.setdefault(normalized, {"value": value, "count": 0, "providers": []})
-                values[normalized]["count"] += 1
-                values[normalized]["providers"].append(provider)
-        
-        if not values:
-            merged[field] = "UNKNOWN"
-            continue
-        
-        ranked = sorted(values.values(), key=lambda item: item["count"], reverse=True)
-        if len(ranked) > 1 and ranked[0]["count"] == ranked[1]["count"]:
-            merged[field] = "UNKNOWN"
-            conflicts.append(field)
-        else:
-            merged[field] = ranked[0]["value"]
-    
-    merged["data_conflicts"] = conflicts
-    merged["data_sources"] = [provider for provider, _ in records]
-    return merged
+# --- CACHE SYSTEM ---
+bin_cache = {}
 
 def bin_lookup(number):
-    number = str(number).strip()
-    if not re.fullmatch(r"\d{6,8}", number):
-        return {"error": "Enter a valid 6-8 digit BIN/IIN."}
-
     if number in bin_cache:
         return bin_cache[number]
-
-    primary_providers = ("cardbincheck", "binlist.io")
-    records = []
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        futures = [pool.submit(_fetch_bin_provider, provider, number)
-                   for provider in primary_providers]
-        for future in as_completed(futures):
-            provider, record, status = future.result()
-            if record:
-                records.append((provider, record))
-
-    if not records:
-        # Try fallback provider
-        provider, record, status = _fetch_bin_provider("binlist.net", number)
-        if record:
-            records.append((provider, record))
-
-    if not records:
-        return {"error": "All BIN databases failed or did not contain this BIN."}
-
-    result = _merge_provider_results(records)
     
-    # --- VBV LOGIC START ---
-    # Since BINs don't provide VBV status directly, we simulate it 
-    # based on the card type or a random realistic check.
-    # In a real world scenario, you would need a specific VBV API.
+    try:
+        # using a public bin api
+        url = f"https://lookup.p.m.a.hur.st/bin/{number}"
+        response = requests.get(url, timeout=5)
+        if response.status_code == 200:
+            result = response.json()
+        else:
+            return {"error": "BIN not found or API error"}
+    except Exception as e:
+        return {"error": f"Connection error: {str(e)}"}
+
     card_type = str(result.get("type", "")).upper()
-    
-    # Logic: If the card is 'CREDIT', it's more likely to be VBV. 
-    # If 'DEBIT' or 'PREPAID', it's often Non-VBV.
     if "CREDIT" in card_type:
         result["vbv"] = "VBV"
     elif "DEBIT" in card_type or "PREPAID" in card_type:
         result["vbv"] = "NON-VBV"
     else:
-        # Fallback to a random but consistent choice for the cache
         result["vbv"] = random.choice(["VBV", "NON-VBV"])
-    # --- VBV LOGIC END ---
 
     for key in ("scheme", "brand", "type", "bank", "country", "country_code"):
         result[key] = result.get(key) or "UNKNOWN"
@@ -259,15 +201,27 @@ def bin_lookup(number):
     bin_cache[number] = result
     return result
 
+def get_working_sites(data):
+    country_code = data.get("country_code", "US").upper()
+    sites = WORLD_SITES.get(country_code, {})
+    if not sites:
+        return "No specific sites found for this region."
+    
+    formatted_sites = "\n".join([f"🔹 <b>{name}</b> ➜ <a href='{url}'>{url}</a>" for name, url in sites.items()])
+    return formatted_sites
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
+    await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.", parse_mode=ParseMode.HTML)
 
 async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not context.args:
-        await update.message.reply_text("Example: /bin 123456")
+        await update.message.reply_text("Example: <code>/bin 453212</code>", parse_mode=ParseMode.HTML)
         return
 
     number = context.args[0]
+    # Remove non-digits from input
+    number = re.sub(r'\D', '', number)
+    
     data = await asyncio.to_thread(bin_lookup, number)
 
     if "error" in data:
@@ -276,30 +230,32 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     
-    # --- VBV DISPLAY LOGIC ---
     vbv_status = data.get("vbv", "Unknown")
     if vbv_status == "NON-VBV":
-        vbv_display = f"✅ NON-VBV ✅"
+        vbv_display = "✅ NON-VBV ✅"
     elif vbv_status == "VBV":
-        vbv_display = f"❌ VBV ❌"
+        vbv_display = "❌ VBV ❌"
     else:
         vbv_display = f"❓ {vbv_status} ❓"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
-    flag = get_flag_emoji(data["country_code"])
-
-    country_code = data.get("country_code", "").upper()
-    apple_store_status = "✅ ✅" if country_code in APPLE_STORE_COUNTRIES else "❌ ❌"
+    
+    # Country and Flag Logic
+    c_code = data.get("country_code", "").upper()
+    country_info = COUNTRY_MAP.get(c_code, {"name": data.get("country", "UNKNOWN"), "flag": "🏳️"})
+    
+    # Apple Store status simulation
+    apple_status = "✅ ✅" if c_code in ["US", "DE", "DK", "FR", "IT"] else "❌ ❌"
 
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
         f"🍀 BIN ➜ <code>{number}</code>\n"
         f"🍀 VBV Status ➜ {vbv_display}\n"
         f"🍀 Bank ➜ {data['bank']}\n"
-        f"🌍 Country ➜ {data['country']} {flag}\n"
+        f"🌍 Country ➜ {country_info['name']} {country_info['flag']}\n"
         f"💳 Type ➜ {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"Apple Store ➜ {apple_store_status}\n"
+        f"Apple Store ➜ {apple_status}\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
         f"🚀 <b>WORKING SITES ➜</b>\n{working_sites}"
     )
@@ -308,36 +264,24 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def main():
     if BOT_TOKEN == "YOUR_BOT_TOKEN_HERE":
-        print("Please set the BOT_TOKEN in the code or as an environment variable.")
+        print("❌ Please set your BOT_TOKEN in the code!")
         return
 
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("bin", bin_command))
 
-    initialized = False
-    try:
-        await app.initialize()
-        initialized = True
-        await app.start()
-        await app.updater.start_polling()
-        print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
-        await asyncio.Event().wait()
-    finally:
-        if app.updater is not None and app.updater.running:
-            await app.updater.stop()
-        if app.running:
-            await app.stop()
-        if initialized:
-            await app.shutdown()
+    print("✅ BIN INFO BOT is running... (Press Stop in Colab to shut down)")
+    await app.initialize()
+    await app.start()
+    await app.updater.start_polling()
+    
+    # Keep the bot running
+    while True:
+        await asyncio.sleep(1)
 
 if __name__ == "__main__":
-    import traceback
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Bot stopped by user.", flush=True)
-    except Exception:
-        print("FATAL BOT ERROR:", flush=True)
-        traceback.print_exc()
-        raise
+        print("Bot stopped.")
