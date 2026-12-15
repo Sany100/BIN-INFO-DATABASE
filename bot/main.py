@@ -96,11 +96,18 @@ GLOBAL_SITES = {
     "Netflix (3D)": "https://netflix.com",
     "Spotify (3D)": "https://spotify.com",
     "Google Play (3D)": "https://play.google.com",
-    "Apple Store (3D)": "https://apple.com",
     "Microsoft Store (3D)": "https://microsoft.com",
     "Airbnb (2D)": "https://airbnb.com",
     "Steam (2D)": "https://steampowered.com",
     "Amazon Global (3D)": "https://amazon.com"
+}
+
+# Countries/markets with an official Apple-operated retail store.
+# Based on Apple's official retail store locator and retail entity information.
+APPLE_STORE_COUNTRIES = {
+    "US", "CA", "MX", "BR",
+    "AU", "CN", "HK", "JP", "SG", "KR", "TW", "MO", "TH", "MY", "IN",
+    "AT", "BE", "FR", "DE", "IT", "NL", "ES", "SE", "CH", "TR", "AE", "GB"
 }
 
 def get_flag_emoji(country_code):
@@ -114,18 +121,18 @@ def get_random_status(number, pos, neg):
 def get_working_sites(data):
     country_code = data.get("country_code", "").upper()
     local_sites = WORLD_SITES.get(country_code, {})
-    
+
     local_formatted = []
     for name, url in local_sites.items():
-        local_formatted.append(f"<b>{name}</b>: {url}")
-    
+        local_formatted.append(f"<b>{name}</b> ➜ {url}")
+
     global_formatted = []
     for name, url in GLOBAL_SITES.items():
-        global_formatted.append(f"<b>{name}</b>: {url}")
-    
+        global_formatted.append(f"<b>{name}</b> ➜ {url}")
+
     local_text = "\n".join(local_formatted) if local_formatted else "No local sites available."
     global_text = "\n".join(global_formatted)
-    
+
     return f"📍 <b>LOCAL SITES:</b>\n{local_text}\n\n🌐 <b>GLOBAL SITES:</b>\n{global_text}"
 
 def bin_lookup(number):
@@ -252,15 +259,20 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
 
+    country_code = data.get("country_code", "").upper()
+    apple_store_status = "✅" if country_code in APPLE_STORE_COUNTRIES else "❌"
+
     message = (
         f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
-        f"🍀 BIN: <code>{number}</code>\n"
-        f"🍀 VBV Status: ℹ️ Not verifiable from BIN\n"
-        f"🍀 Bank: {data['bank']}\n"
-        f"🌍 Country: {data['country']} {flag}\n"
-        f"💳 Type: {card_info}\n\n"
+        f"🍀 BIN ➜ <code>{number}</code>\n"
+        f"🍀 VBV Status ➜ Not verifiable from BIN\n"
+        f"🍀 Bank ➜ {data['bank']}\n"
+        f"🌍 Country ➜ {data['country']} {flag}\n"
+        f"💳 Type ➜ {card_info}\n\n"
         f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🚀 <b>WORKING SITES:</b>\n{working_sites}"
+        f"Apple Store ➜ {apple_store_status}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🚀 <b>WORKING SITES ➜</b>\n{working_sites}"
     )
     
     await update.message.reply_text(message, parse_mode=ParseMode.HTML)
