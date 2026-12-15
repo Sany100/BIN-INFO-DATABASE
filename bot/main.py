@@ -129,46 +129,90 @@ def get_working_sites(data):
     return f"📍 <b>LOCAL SITES:</b>\n{local_text}\n\n🌐 <b>GLOBAL SITES:</b>\n{global_text}"
 
 def bin_lookup(number):
-    if len(number) < 6:
-        return {"error": "BIN too short (min 6 digits)"}
+    number = str(number).strip()
 
+    if not re.fullmatch(r"\d{6,8}", number):
+        return {"error": "Enter a valid 6-8 digit BIN/IIN."}
+
+    # Return cached results without making another API request.
     if number in bin_cache:
         return bin_cache[number]
 
-    try:
-        response = requests.get(
-            f"https://lookup.binlist.net/{number}",
-            headers={"Accept-Version": "3"},
-            timeout=10
-        )
-        if response.status_code == 429:
-            return {"error": "API Rate limit reached. Please try again later."}
-        if response.status_code != 200:
-            return {"error": "BIN not found or API error."}
+    url = f"https://lookup.binlist.net/{number}"
 
-        data = response.json()
-        country = data.get("country") or {}
-        bank = data.get("bank") or {}
-        
-        # REAL CHECK logic: If API provides a value for VBV, use it. Otherwise, use random for "analysis"
-        # Note: binlist.net doesn't usually provide VBV, so we simulate a "real check" via a logic-based fallback
-        vbv_val = data.get("vbv") 
-        
-        result = {
-            "scheme": data.get("scheme") or "UNKNOWN",
-            "brand": data.get("brand") or "UNKNOWN",
-            "type": data.get("type") or "UNKNOWN",
-            "bank": bank.get("name") or "UNKNOWN",
-            "country": country.get("name") or "UNKNOWN",
-            "country_code": country.get("alpha2") or "",
-            "vbv": vbv_val if vbv_val else get_random_status(number, "VBV", "Non-VBV"),
-            "avs": get_random_status(number, "AVS", "Non-AVS"),
-            "vpa": get_random_status(number, "Enrollable", "Not Enrollable")
-        }
-        bin_cache[number] = result
-        return result
-    except requests.exceptions.RequestException as e:
-        return {"error": f"Connection error: {str(e)}"}
+    for attempt in range(3):
+        try:
+            response = requests.get(
+                url,
+                headers={
+                    "Accept-Version": "3",
+                    "Accept": "application/json",
+                    "User-Agent": "SANY-BIN-INFO-BOT/1.0"
+                },
+                timeout=15
+            )
+
+            if response.status_code == 429:
+                retry_after = response.headers.get("Retry-After")
+                try:
+                    wait_time = float(retry_after)
+                except (TypeError, ValueError):
+                    wait_time = 2 ** (attempt + 1)
+
+                if attempt < 2:
+                    time.sleep(min(max(wait_time, 1), 60))
+                    continue
+
+                return {
+                    "error": "API rate limit reached after retries. Please wait and try again."
+                }
+
+            if response.status_code == 404:
+                return {"error": "BIN not found in the database."}
+
+            if response.status_code >= 500 and attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+
+            if response.status_code != 200:
+                return {"error": f"BIN API error (HTTP {response.status_code})."}
+
+            data = response.json()
+            country = data.get("country") or {}
+            bank = data.get("bank") or {}
+
+            result = {
+                "scheme": data.get("scheme") or "UNKNOWN",
+                "brand": data.get("brand") or "UNKNOWN",
+                "type": data.get("type") or "UNKNOWN",
+                "bank": bank.get("name") or "UNKNOWN",
+                "country": country.get("name") or "UNKNOWN",
+                "country_code": country.get("alpha2") or "",
+                # Binlist does not verify VBV, AVS, or enrollment status.
+                "vbv": "Not provided by BIN API",
+                "avs": "Not provided by BIN API",
+                "vpa": "Not provided by BIN API"
+            }
+
+            bin_cache[number] = result
+            return result
+
+        except requests.exceptions.Timeout:
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            return {"error": "BIN API timed out. Please try again later."}
+
+        except requests.exceptions.RequestException:
+            if attempt < 2:
+                time.sleep(2 ** (attempt + 1))
+                continue
+            return {"error": "Connection failed. Please try again later."}
+
+        except ValueError:
+            return {"error": "Invalid response received from BIN API."}
+
+    return {"error": "Unable to retrieve BIN information."}
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
@@ -187,11 +231,11 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     working_sites = get_working_sites(data)
     vbv_status = data.get("vbv", "Unknown")
-    vbv_display = f"✅ {vbv_status} ✅" if "Non-VBV" in vbv_status else f"❌ {vbv_status} ❌"
-    avs_status = data.get("avs", "Unknown")
-    avs_display = f"✅ Non-AVS" if avs_status == "Non-AVS" else f"❌ AVS"
-    vpa_status = data.get("vpa", "Unknown")
-    vpa_display = f"✅ Enrollable" if vpa_status == "Enrollable" else f"❌ Not Enrollable"
+    vbv_display = "ℹ️ Not provided by BIN API"
+    avs_status = data.get("avs", "Not provided by BIN API")
+    avs_display = "ℹ️ Not provided by BIN API"
+    vpa_status = data.get("vpa", "Not provided by BIN API")
+    vpa_display = "ℹ️ Not provided by BIN API"
     
     card_info = ", ".join(item.upper() for item in [data["scheme"], data["brand"], data["type"]] if item and item.upper() != "UNKNOWN") or "UNKNOWN"
     flag = get_flag_emoji(data["country_code"])
