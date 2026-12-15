@@ -131,7 +131,7 @@ WORLD_SITES = {
         "Xbox (3D)": "https://www.xbox.com/da-DK",
         "Dundle (3D)": "https://dundle.com/dk/",
         "Gift Off (3D)": "https://giftoff.com/gift-cards/popular?country=DK"
-    }
+    },
     "AT": {"Amazon AT (3D)": "https://amazon.at", "eBay AT (3D)": "https://ebay.at", "Zalando (3D)": "https://zalando.at"},
     "BE": {"Amazon BE (3D)": "https://amazon.be", "Bol.com (3D)": "https://bol.com", "Coolblue (3D)": "https://coolblue.be"},
     "BG": {"Smiagol (3D)": "https://smiagol.bg", "eBay BG (2D)": "https://ebay.com"},
@@ -167,7 +167,7 @@ WORLD_SITES = {
     "AR": {"Mercado Libre AR (3D)": "https://mercadolibre.com.ar", "Amazon AR (3D)": "https://amazon.com"},
     "AU": {"Amazon.au (3D)": "https://amazon.com.au", "Kmart (3D)": "https://kmart.com.au", "eBay AU (3D)": "https://ebay.com.au", "JB Hi-Fi (3D)": "https://jbhifi.com.au", "The Iconic (3D)": "https://theiconic.com.au"},
     "VN": {"Shopee VN (3D)": "https://shopee.vn", "Lazada VN (3D)": "https://lazada.vn"},
-}
+},
 
 # --- CACHE SYSTEM ---
 bin_cache = {}
