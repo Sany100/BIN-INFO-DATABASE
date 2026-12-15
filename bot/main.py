@@ -149,7 +149,7 @@ WORLD_SITES = {
     "VN": {"Shopee VN (3D)": "https://shopee.vn", "Lazada VN (3D)": "https://lazada.vn"},
 }
 
-APPLE_STORE_COUNTRIES = ["US", "SA", "AE", "GB", "CA", "FR", "DE", "IT", "ES", "DK", "NO", "SE", "AT", "BE", "LU", "NL"]
+APPLE_STORE_COUNTRIES = ["US", "SA", "AE", "GB", "CA", "FR", "DE", "IT", "ES", "DK", "NO", "SE", "AT", "BE", "IN", "LU", "NL"]
 
 def get_flag_emoji(country_code):
     code = str(country_code or "").strip().upper()
@@ -365,7 +365,14 @@ async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     working_sites = get_working_sites(data)
     
     # BIN lookup data cannot confirm actual VBV/3DS enrollment.
-    vbv_display = "ℹ️ Not verifiable from BIN"
+    # --- VBV DISPLAY LOGIC ---
+    vbv_status = data.get("vbv", "Unknown")
+    if vbv_status == "NON-VBV":
+        vbv_display = f"✅ NON-VBV ✅"
+    elif vbv_status == "VBV":
+        vbv_display = f"❌ VBV ❌"
+    else:
+        vbv_display = f"❓ {vbv_status} ❓"
     
     # Display available Brand, Type and Level only; never invent missing metadata.
     brand_value = str(data.get("brand") or data.get("scheme") or "").strip().upper()
