@@ -168,10 +168,6 @@ def _fetch_bin_provider(provider, number):
             url = f"https://binlist.io/lookup/{number}/"
         elif provider == "binlist.net":
             url = f"https://lookup.binlist.net/{number}"
-        elif provider == "binscan.live":
-            url = f"https://binscan.live/api/bin/{number}"
-        elif provider == "freebinchecker":
-            url = f"https://api.freebinchecker.com/bin/{number}"
         else:
             return provider, None, None
 
@@ -184,200 +180,17 @@ def _fetch_bin_provider(provider, number):
             return provider, None, response.status_code
 
         # Providers use different response layouts; normalize public BIN metadata.
-        if provider == "binscan.live":
-            source = result.get("data") or {}
-            processed = {
-                "scheme": source.get("brand"),
-                "brand": source.get("brand"),
-                "type": source.get("type"),
-                "level": source.get("level"),
-                "bank": source.get("bank"),
-                "country": source.get("country_name"),
-                "country_code": source.get("country"),
-            }
-        elif provider == "freebinchecker":
-            card = result.get("card") or {}
-            issuer = result.get("issuer") or {}
-            country_data = result.get("country") or {}
-            if result.get("valid") is False:
-                return provider, None, response.status_code
-            processed = {
-                "scheme": card.get("scheme"),
-                "brand": card.get("scheme"),
-                "type": card.get("type"),
-                "level": card.get("category"),
-                "bank": issuer.get("name"),
-                "country": country_data.get("name"),
-                "country_code": country_data.get("alpha_2"),
-            }
-        else:
-            country_data = result.get("country") if isinstance(result.get("country"), dict) else {}
-            bank_data = result.get("bank_name") or result.get("bank")
-            processed = {
-                "scheme": result.get("scheme") or result.get("card_scheme"),
-                "brand": result.get("brand") or result.get("card_brand"),
-                "type": result.get("card_type") or result.get("type"),
-                "level": result.get("level") or result.get("card_level") or result.get("card_category") or (result.get("product", {}).get("name") if isinstance(result.get("product"), dict) else result.get("product")),
-                "bank": bank_data.get("name") if isinstance(bank_data, dict) else bank_data,
-                "country": country_data.get("name") if country_data else result.get("country"),
-                "country_code": (country_data.get("alpha2") or country_data.get("code") or country_data.get("alpha_2")) or result.get("country_code") or result.get("countryCode"),
-            }
+        country_data = result.get("country") if isinstance(result.get("country"), dict) else {}
+        bank_data = result.get("bank_name") or result.get("bank")
+        processed = {
+            "scheme": result.get("scheme") or result.get("card_scheme"),
+            "brand": result.get("brand") or result.get("card_brand"),
+            "type": result.get("card_type") or result.get("type"),
+            "level": result.get("level") or result.get("card_level") or result.get("card_category") or (result.get("product", {}).get("name") if isinstance(result.get("product"), dict) else result.get("product")),
+            "bank": bank_data.get("name") if isinstance(bank_data, dict) else bank_data,
+            "country": country_data.get("name") if country_data else result.get("country"),
+            "country_code": (country_data.get("alpha2") or country_data.get("code") or country_data.get("alpha_2")) or result.get("country_code") or result.get("countryCode"),
+        }
 
         if not any(processed.values()):
             return provider, None, response.status_code
-        return provider, processed, 200
-    except Exception:
-        return provider, None, None
-
-def _merge_provider_results(records):
-    merged = {}
-    conflicts = []
-    for field in ("scheme", "brand", "type", "level", "bank", "country", "country_code"):
-        values = {}
-        for provider, record in records:
-            value = record.get(field)
-            if value:
-                normalized = str(value).strip().casefold()
-                values.setdefault(normalized, {"value": value, "count": 0, "providers": []})
-                values[normalized]["count"] += 1
-                values[normalized]["providers"].append(provider)
-        
-        if not values:
-            merged[field] = "UNKNOWN"
-            continue
-        
-        ranked = sorted(values.values(), key=lambda item: item["count"], reverse=True)
-        if len(ranked) > 1 and ranked[0]["count"] == ranked[1]["count"]:
-            merged[field] = "UNKNOWN"
-            conflicts.append(field)
-        else:
-            merged[field] = ranked[0]["value"]
-    
-    merged["data_conflicts"] = conflicts
-    merged["data_sources"] = [provider for provider, _ in records]
-    return merged
-
-def bin_lookup(number):
-    number = str(number).strip()
-    if not re.fullmatch(r"\d{6,8}", number):
-        return {"error": "Enter a valid 6-8 digit BIN/IIN."}
-
-    if number in bin_cache:
-        return bin_cache[number]
-
-    primary_providers = ("cardbincheck", "binlist.io", "binscan.live", "freebinchecker")
-    records = []
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(_fetch_bin_provider, provider, number)
-                   for provider in primary_providers]
-        for future in as_completed(futures):
-            provider, record, status = future.result()
-            if record:
-                records.append((provider, record))
-
-    if not records:
-        # Try fallback provider
-        provider, record, status = _fetch_bin_provider("binlist.net", number)
-        if record:
-            records.append((provider, record))
-
-    if not records:
-        return {"error": "All BIN databases failed or did not contain this BIN."}
-
-    result = _merge_provider_results(records)
-    
-    # BIN metadata cannot establish a card's actual VBV/3DS enrollment.
-    result["vbv"] = "Not verifiable from BIN"
-
-    for key in ("scheme", "brand", "type", "level", "bank", "country", "country_code"):
-        result[key] = result.get(key) or "UNKNOWN"
-
-    bin_cache[number] = result
-    return result
-
-async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    await update.message.reply_text("👋 Welcome! Use /bin <number> to check card details.")
-
-async def bin_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    if not context.args:
-        await update.message.reply_text("Example: /bin 123456")
-        return
-
-    number = context.args[0]
-    data = await asyncio.to_thread(bin_lookup, number)
-
-    if "error" in data:
-        await update.message.reply_text(f"❌ {data['error']}")
-        return
-
-    working_sites = get_working_sites(data)
-    
-    # BIN lookup data cannot confirm actual VBV/3DS enrollment.
-    vbv_display = "ℹ️ Not verifiable from BIN"
-    
-    # Show brand, card type and card level together on one line.
-    card_details = []
-    for value in (
-        data.get("brand") or data.get("scheme"),
-        data.get("type"),
-        data.get("level"),
-    ):
-        display_value = str(value or "").strip().upper()
-        if display_value and display_value != "UNKNOWN" and display_value not in card_details:
-            card_details.append(display_value)
-    card_info = ", ".join(card_details) or "UNKNOWN"
-    flag = get_flag_emoji(data["country_code"])
-
-    country_code = data.get("country_code", "").upper()
-    apple_store_status = "✅ ✅" if country_code in APPLE_STORE_COUNTRIES else "❌ ❌"
-
-    message = (
-        f"<b>━━━━ 💳 BIN ANALYSIS 🌂 ━━━</b>\n\n"
-        f"🍀 BIN ➜ <code>{number}</code>\n"
-        f"🍀 VBV Status ➜ {vbv_display}\n"
-        f"🍀 Bank ➜ {data['bank']}\n"
-        f"🌍 Country ➜ {get_country_display(data['country'], data['country_code'])}\n"
-        f"💳 Type ➜ {card_info}\n\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"Apple Store ➜ {apple_store_status}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🚀 <b>WORKING SITES ➜</b>\n{working_sites}"
-    )
-    
-    await update.message.reply_text(message, parse_mode=ParseMode.HTML)
-
-async def main():
-    if BOT_TOKEN == "YOUR_BOT_TOKEN_HERE":
-        print("Please set the BOT_TOKEN in the code or as an environment variable.")
-        return
-
-    app = Application.builder().token(BOT_TOKEN).build()
-    app.add_handler(CommandHandler("start", start))
-    app.add_handler(CommandHandler("bin", bin_command))
-
-    initialized = False
-    try:
-        await app.initialize()
-        initialized = True
-        await app.start()
-        await app.updater.start_polling()
-        print("✅ BIN INFO BOT is running. Press Stop to shut it down.", flush=True)
-        await asyncio.Event().wait()
-    finally:
-        if app.updater is not None and app.updater.running:
-            await app.updater.stop()
-        if app.running:
-            await app.stop()
-        if initialized:
-            await app.shutdown()
-
-if __name__ == "__main__":
-    import traceback
-    try:
-        asyncio.run(main())
-    except KeyboardInterrupt:
-        print("Bot stopped by user.", flush=True)
-    except Exception:
-        print("FATAL BOT ERROR:", flush=True)
-        traceback.print_exc()
-        raise
